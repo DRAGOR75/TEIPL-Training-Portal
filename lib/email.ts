@@ -25,7 +25,7 @@ const getGmailClient = () => {
 /**
  * HELPER: Get Base URL dynamically
  */
-const getBaseUrl = () => {
+export const getBaseUrl = () => {
   // If in Vercel environment, prefer the real domain over any localhost fallback
   if (process.env.VERCEL_ENV === 'production') {
     return 'https://teipl-training.vercel.app';
@@ -831,3 +831,41 @@ export async function sendRegistrationRequestNotificationEmail({
 }
 
 
+
+export async function sendPasswordResetEmail({
+  to,
+  name,
+  resetUrl,
+}: {
+  to: string;
+  name?: string | null;
+  resetUrl: string;
+}) {
+  const displayName = name?.trim() || 'User';
+  const subject = 'Reset Your Password — Thriveni Training Portal';
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #ffffff;">
+      <div style="background: #0f172a; padding: 24px; text-align: center; color: #ffffff;">
+        <h2 style="margin: 0; font-size: 20px;">Password Reset Request</h2>
+      </div>
+      <div style="padding: 28px 24px; color: #334155; font-size: 15px; line-height: 1.6;">
+        <p style="margin-top: 0;">Hi <strong>${displayName}</strong>,</p>
+        <p>We received a request to reset the password for your Thriveni Training Portal account.</p>
+        <p style="margin: 28px 0; text-align: center;">
+          <a href="${resetUrl}" style="display: inline-block; background: #0f172a; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 24px; border-radius: 8px;">
+            Reset Password
+          </a>
+        </p>
+        <p style="font-size: 13px; color: #64748b;">
+          This link will expire in <strong>30 minutes</strong> and can only be used once. If you did not request a password reset, you can safely ignore this email.
+        </p>
+        <p style="font-size: 12px; color: #94a3b8; word-break: break-all;">
+          If the button doesn't work, copy and paste this link into your browser:<br />
+          ${resetUrl}
+        </p>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({ to, subject, html });
+}

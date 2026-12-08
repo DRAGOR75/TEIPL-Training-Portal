@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { auth, signOut } from '@/auth';
 import {
     HiOutlineClipboardDocumentList,
     HiOutlineWrench,
@@ -8,14 +8,13 @@ import {
     HiOutlineCalendar,
     HiOutlineArrowRightOnRectangle
 } from 'react-icons/hi2';
-import { logoutEmployee } from '@/app/actions/employee-auth';
 
 export default async function UserHubDashboardPage() {
-    const cookieStore = await cookies();
-    const empId = cookieStore.get('employee_id')?.value;
+    const session = await auth();
+    const empId = session?.user?.id;
 
     if (!empId) {
-        redirect('/user-hub');
+        redirect('/login');
     }
 
     return (
@@ -30,10 +29,13 @@ export default async function UserHubDashboardPage() {
                         <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-slate-900 uppercase">
                             Employee <span className="text-orange-600">Portal</span>
                         </h1>
-                        <p className="text-slate-500 font-medium">Logged in as: <span className="text-slate-800 font-bold">{empId}</span></p>
+                        <p className="text-slate-500 font-medium">Logged in as: <span className="text-slate-800 font-bold">{session.user.name || empId} ({empId})</span></p>
 
                         <div className="absolute right-0 top-1/2 -translate-y-1/2">
-                            <form action={logoutEmployee}>
+                            <form action={async () => {
+                                'use server';
+                                await signOut({ redirectTo: '/login' });
+                            }}>
                                 <button type="submit" className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 text-sm font-bold rounded-xl transition-colors">
                                     <HiOutlineArrowRightOnRectangle size={18} />
                                     <span>Sign Out</span>

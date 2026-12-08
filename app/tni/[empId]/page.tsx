@@ -1,5 +1,7 @@
 import { getEmployeeProfile, getAvailablePrograms } from '@/app/actions/tni';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { auth, signOut } from '@/auth';
 import TNIProfile from '@/components/TNIProfile';
 import TNIDashboardClient from '@/components/TNIDashboardClient';
 import { getSystemSetting } from '@/app/actions/settings';
@@ -18,6 +20,45 @@ import {
 
 export default async function TNIDashboardPage({ params }: { params: Promise<{ empId: string }> }) {
     const { empId } = await params;
+    const session = await auth();
+
+    // Route Protection: must be logged in
+    if (!session?.user) {
+        redirect('/login');
+    }
+
+    const sessionUserId = session.user.id?.toLowerCase();
+    const targetEmpId = empId?.toLowerCase();
+    const userRole = (session.user as any)?.role;
+
+    // Authorization: only ADMIN, TRAINER, or the matching employee themselves can view this profile
+    const isOwner = sessionUserId === targetEmpId;
+    const isStaff = userRole === 'ADMIN' || userRole === 'TRAINER';
+
+    if (!isOwner && !isStaff) {
+        return (
+            <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+                <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-xl border border-slate-200 text-center space-y-4">
+                    <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-2xl font-bold">
+                        ✕
+                    </div>
+                    <h2 className="text-xl font-black text-slate-900">Access Restricted</h2>
+                    <p className="text-slate-600 text-sm">
+                        You are logged in as <span className="font-bold text-slate-900">{session.user.id}</span> and do not have permission to view profile <span className="font-bold text-slate-900">{empId}</span>.
+                    </p>
+                    <div className="pt-2 flex justify-center gap-3">
+                        <Link
+                            href={`/tni/${session.user.id}`}
+                            className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-black transition-colors"
+                        >
+                            Go to My Profile
+                        </Link>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     const { employee, sections } = await getEmployeeProfile(empId);
 
     const currentEmployee = employee || {
@@ -94,13 +135,18 @@ export default async function TNIDashboardPage({ params }: { params: Promise<{ e
                                 <div className="text-sm font-bold text-slate-800 hover:text-blue-600 transition-colors">{currentEmployee.name || empId}</div>
                             </div>
                             <div className="h-8 w-px bg-slate-200 hidden sm:block"></div>
-                            <Link
-                                href="/tni"
-                                className="flex items-center gap-2 text-sm font-bold text-red-500 hover:text-white hover:bg-red-500 px-3 py-2 rounded-xl transition-all duration-300 shadow-sm hover:shadow-md hover:shadow-red-500/10 active:scale-95"
-                            >
-                                <HiOutlineArrowRightOnRectangle size={18} />
-                                <span className="hidden sm:inline">Sign Out</span>
-                            </Link>
+                            <form action={async () => {
+                                'use server';
+                                await signOut({ redirectTo: '/login' });
+                            }}>
+                                <button
+                                    type="submit"
+                                    className="flex items-center gap-2 text-sm font-bold text-red-500 hover:text-white hover:bg-red-500 px-3 py-2 rounded-xl transition-all duration-300 shadow-sm hover:shadow-md hover:shadow-red-500/10 active:scale-95"
+                                >
+                                    <HiOutlineArrowRightOnRectangle size={18} />
+                                    <span className="hidden sm:inline">Sign Out</span>
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>

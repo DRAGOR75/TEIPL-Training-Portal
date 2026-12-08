@@ -4,55 +4,96 @@ import { db } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { authConfig } from "./auth.config";
 
+const DEFAULT_EMPLOYEE_PASSWORD = "Thriveni@123";
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
     ...authConfig,
     providers: [
         Credentials({
             name: "Credentials",
             credentials: {
-                email: { label: "Email", type: "email" },
+                username: { label: "Employee ID", type: "text" },
                 password: { label: "Password", type: "password" },
             },
             async authorize(credentials) {
-                if (!credentials?.email || !credentials?.password) {
+                const creds = credentials as Record<string, unknown> | undefined;
+                const rawIdentifier = (creds?.username || creds?.empId || creds?.email) as string | undefined;
+                const password = creds?.password as string | undefined;
+
+                if (!rawIdentifier || !password) {
                     console.log("Auth Error: Missing credentials");
                     return null;
                 }
 
+                const identifier = rawIdentifier.trim();
+
                 try {
-                    // 1. Find user in Database
-                    console.log(`Auth Attempt: ${credentials.email}`);
-                    const user = await db.user.findUnique({
-                        where: { email: credentials.email as string }
+                    console.log(`Auth Attempt for Employee ID / Identifier: ${identifier}`);
+
+                    // 1. First, check Employee table by emp_id (case-insensitive)
+                    const employee = await db.employee.findFirst({
+                        where: {
+                            id: { equals: identifier, mode: 'insensitive' }
+                        }
                     });
 
-                    // 2. If no user found, return null
-                    if (!user || !user.password) {
-                        console.log(`Auth Error: User not found or no password for ${credentials.email}`);
-                        return null;
+                    if (employee) {
+                        let passwordsMatch = false;
+                        let needsPasswordChange = false;
+
+                        if (employee.password) {
+                            // Employee already has a customized password
+                            passwordsMatch = await bcrypt.compare(password, employee.password);
+                        } else {
+                            // Employee has no password set yet -> check against company default "Thriveni@123"
+                            if (password === DEFAULT_EMPLOYEE_PASSWORD) {
+                                passwordsMatch = true;
+                                needsPasswordChange = true;
+                            }
+                        }
+
+                        if (passwordsMatch) {
+                            console.log(`Auth Success: Employee ${employee.id} logged in. Needs password change: ${needsPasswordChange}`);
+                            return {
+                                id: employee.id,
+                                name: employee.name,
+                                email: employee.email,
+                                role: employee.role,
+                                grade: employee.grade as string | null,
+                                needsPasswordChange: needsPasswordChange === true,
+                            };
+                        } else {
+                            console.log(`Auth Error: Password mismatch for employee ${employee.id}`);
+                            return null;
+                        }
                     }
 
-                    // 3. Compare the typed password with the hashed password in DB
-                    const passwordsMatch = await bcrypt.compare(
-                        credentials.password as string,
-                        user.password
-                    );
+                    // 2. Fallback: check User table (by email or user id) for backward compatibility (Admins/Trainers)
+                    const user = await db.user.findFirst({
+                        where: {
+                            OR: [
+                                { email: { equals: identifier, mode: 'insensitive' } },
+                                { id: identifier }
+                            ]
+                        }
+                    });
 
-                    console.log(`Auth Match Result for ${credentials.email}: ${passwordsMatch}`);
-
-                    if (passwordsMatch) {
-                        // Return the user object (this creates the session)
-                        const sessionUser = {
-                            id: user.id,
-                            name: user.name,
-                            email: user.email,
-                            role: (user as any).role
-                        };
-                        console.log("Auth Success:", { ...sessionUser, email: "REDACTED" });
-                        return sessionUser;
+                    if (user && user.password) {
+                        const passwordsMatch = await bcrypt.compare(password, user.password);
+                        if (passwordsMatch) {
+                            console.log(`Auth Success: User ${user.email} logged in with role ${user.role}`);
+                            return {
+                                id: user.id,
+                                name: user.name,
+                                email: user.email,
+                                role: user.role,
+                                grade: null,
+                                needsPasswordChange: false,
+                            };
+                        }
                     }
 
-                    console.log(`Auth Error: Password mismatch for ${credentials.email}`);
+                    console.log(`Auth Error: No account found or password mismatch for ${identifier}`);
                     return null;
                 } catch (error) {
                     console.error("Auth Exception:", error);

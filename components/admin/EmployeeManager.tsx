@@ -23,6 +23,8 @@ import {
 import SearchableSelect from '@/components/ui/SearchableSelect';
 import { exportToExcel } from '@/lib/export-utils';
 import MergeEmployeeModal from './MergeEmployeeModal';
+import ResetPasswordModal from './ResetPasswordModal';
+import { HiOutlineKey } from 'react-icons/hi2';
 
 interface Employee {
     id: string; // emp_id
@@ -65,8 +67,10 @@ export default function EmployeeManager({ employees, locations = [], sections = 
     // Modals
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isMergeModalOpen, setIsMergeModalOpen] = useState(false);
+    const [passwordResetEmployee, setPasswordResetEmployee] = useState<Employee | null>(null);
     const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [toastMessage, setToastMessage] = useState<string | null>(null);
 
 
     const departmentGroups = useMemo(() => {
@@ -367,6 +371,13 @@ export default function EmployeeManager({ employees, locations = [], sections = 
                                     <td className="px-3 py-2">
                                         <div className="flex items-center justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                                             <button
+                                                onClick={() => setPasswordResetEmployee(emp)}
+                                                className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors border border-transparent hover:border-amber-100"
+                                                title="Reset Employee Password"
+                                            >
+                                                <HiOutlineKey size={18} />
+                                            </button>
+                                            <button
                                                 onClick={() => setEditingEmployee(emp)}
                                                 className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-100"
                                                 title="Edit Employee"
@@ -445,6 +456,29 @@ export default function EmployeeManager({ employees, locations = [], sections = 
 
             {isAddModalOpen && <EmployeeModal isEdit={false} onClose={() => setIsAddModalOpen(false)} onSubmit={handleAdd} sectionOptions={sectionOptions} locationOptions={locationOptions} />}
             {editingEmployee && <EmployeeModal employee={editingEmployee} isEdit={true} onClose={() => setEditingEmployee(null)} onSubmit={handleEdit} sectionOptions={sectionOptions} locationOptions={locationOptions} />}
+
+            {/* Reset Password Modal */}
+            {passwordResetEmployee && (
+                <ResetPasswordModal
+                    employee={{
+                        id: passwordResetEmployee.id,
+                        name: passwordResetEmployee.name
+                    }}
+                    onClose={() => setPasswordResetEmployee(null)}
+                    onSuccess={(msg) => {
+                        setToastMessage(msg);
+                        setTimeout(() => setToastMessage(null), 4000);
+                    }}
+                />
+            )}
+
+            {/* Toast Notification */}
+            {toastMessage && (
+                <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700 animate-in fade-in slide-in-from-bottom-3 duration-200">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span className="text-xs font-bold">{toastMessage}</span>
+                </div>
+            )}
 
             <MergeEmployeeModal
                 isOpen={isMergeModalOpen}
