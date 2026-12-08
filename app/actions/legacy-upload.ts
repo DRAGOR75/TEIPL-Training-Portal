@@ -51,7 +51,7 @@ function parseDate(dateStr?: string): Date | null {
             const day = parseInt(parts[0], 10);
             const monthStr = parts[1];
             let year = parseInt(parts[2], 10);
-            
+
             // Adjust 2-digit year
             if (year < 100) {
                 year += 2000;
@@ -61,18 +61,18 @@ function parseDate(dateStr?: string): Date | null {
                 'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
                 'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
             };
-            
-            const month = monthMap[monthStr] !== undefined ? monthMap[monthStr] : new Date(Date.parse(monthStr +" 1, 2012")).getMonth();
-            
+
+            const month = monthMap[monthStr] !== undefined ? monthMap[monthStr] : new Date(Date.parse(monthStr + " 1, 2012")).getMonth();
+
             if (!isNaN(day) && !isNaN(year) && !isNaN(month)) {
                 return new Date(Date.UTC(year, month, day));
             }
         }
-        
+
         // Fallback to generic Date parsing
         const parsed = new Date(dateStr);
         if (!isNaN(parsed.getTime())) return parsed;
-        
+
         return null;
     } catch (e) {
         return null;
@@ -96,10 +96,10 @@ export async function processLegacyTrainingBatch(records: LegacyRecord[]) {
         for (const record of validRecords) {
             const status = record.employmentStatus || 'Active';
             const isInactive = status.toLowerCase() !== 'active';
-            
+
             // If inactive, immediately use the fallback email to prevent taking up a real email address
-            const recordEmail = isInactive 
-                ? `${record.empId}@thriveni.com` 
+            const recordEmail = isInactive
+                ? `${record.empId}@thriveni.com`
                 : (record.email || `${record.empId}@thriveni.com`);
 
             if (!employeeMap.has(record.empId)) {
@@ -112,7 +112,7 @@ export async function processLegacyTrainingBatch(records: LegacyRecord[]) {
                 });
             } else {
                 const existing = employeeMap.get(record.empId);
-                
+
                 // If we see them again and one record says Active, upgrade status to Active
                 if (existing.status.toLowerCase() !== 'active' && status.toLowerCase() === 'active') {
                     existing.status = 'Active';
@@ -121,7 +121,7 @@ export async function processLegacyTrainingBatch(records: LegacyRecord[]) {
                         existing.email = record.email;
                     }
                 }
-                
+
                 if (!existing.mobile && record.mobile) {
                     existing.mobile = record.mobile;
                 }
@@ -167,7 +167,7 @@ export async function processLegacyTrainingBatch(records: LegacyRecord[]) {
                 // Update if they are missing email/mobile and we have it
                 let needsUpdate = false;
                 const updateData: any = {};
-                
+
                 if (!existing.mobile && data.mobile) {
                     updateData.mobile = data.mobile;
                     needsUpdate = true;
@@ -178,7 +178,7 @@ export async function processLegacyTrainingBatch(records: LegacyRecord[]) {
                     updateData.status = data.status;
                     needsUpdate = true;
                 }
-                
+
                 // If the employee in the database is currently using a fallback email and we have a new email
                 if (existing.email.startsWith(id + '@thriveni.com') && data.email && !data.email.startsWith(id)) {
                     if (isInactive) {
@@ -188,7 +188,7 @@ export async function processLegacyTrainingBatch(records: LegacyRecord[]) {
                         // For active employees, try to use the real email if it's not already taken
                         const conflictId = conflictingEmailMap.get(data.email);
                         const isTaken = (conflictId && conflictId !== id) || assignedEmails.has(data.email);
-                        
+
                         if (!isTaken) {
                             updateData.email = data.email;
                             needsUpdate = true;
@@ -206,7 +206,7 @@ export async function processLegacyTrainingBatch(records: LegacyRecord[]) {
             } else {
                 // Determine a safe, unique email for the new employee
                 let finalEmail = data.email;
-                
+
                 if (isInactive) {
                     // Force fallback for inactive employees to save real email addresses for active staff
                     finalEmail = `${data.empId}@thriveni.com`;
@@ -243,7 +243,7 @@ export async function processLegacyTrainingBatch(records: LegacyRecord[]) {
         const historyInserts = validRecords.map(record => {
             const start = parseDate(record.startDate) || new Date();
             const end = parseDate(record.endDate) || start;
-            
+
             let finalProgramName = record.programName || 'Unknown Program';
             let finalProgCategory: string | null = null; // Leave blank if not found via subjectCode
 
@@ -305,7 +305,7 @@ export async function processLegacyTrainingBatch(records: LegacyRecord[]) {
             // B. Update existing employees in parallel inside the transaction
             if (employeesToUpdate.length > 0) {
                 await Promise.all(
-                    employeesToUpdate.map(item => 
+                    employeesToUpdate.map(item =>
                         tx.employee.update({
                             where: { id: item.id },
                             data: item.data
@@ -326,7 +326,7 @@ export async function processLegacyTrainingBatch(records: LegacyRecord[]) {
         });
 
         return { success: true, count: validRecords.length };
-        
+
     } catch (error: any) {
         console.error('Batch Upload Error:', error);
         return { success: false, error: error.message || 'Failed to process batch' };

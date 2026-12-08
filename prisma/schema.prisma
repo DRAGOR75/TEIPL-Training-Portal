@@ -10,6 +10,9 @@ datasource db {
 // 1. Master Employee Table (For initial ID verification)
 model Employee {
   id              String    @id @map("emp_id") // Your official Employee ID
+  password        String?   // bcrypt hashed password
+  passwordSetAt   DateTime? @map("password_set_at")
+  role            Role      @default(USER)
   name            String
   email           String    @unique
   status          String    @default("Active") // e.g., "Active", "Inactive"
@@ -510,6 +513,17 @@ model RateLimit {
   expiresAt DateTime @map("expires_at")
 
   @@map("rate_limits")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  email     String
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([email])
+  @@map("password_reset_tokens")
 }
 
 // --- COHORT SYSTEM (Multi-Program Learning Journeys) ---

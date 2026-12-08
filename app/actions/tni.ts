@@ -4,7 +4,7 @@
 import { db } from '@/lib/prisma';
 import { Grade, Gender } from '@prisma/client';
 import { redirect } from 'next/navigation';
-import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
+import { revalidatePath, revalidateTag, updateTag, unstable_cache } from 'next/cache';
 import { after } from 'next/server';
 import { auth } from '@/auth';
 import { verifySecureToken } from '@/lib/security';
@@ -158,9 +158,14 @@ export async function updateEmployeeProfile(empId: string, data: {
             }
         });
 
-        revalidateTag('employee-profile', 'max');
+        updateTag(`employee-${empId}`);
+        if (data.newId && data.newId !== empId) {
+            updateTag(`employee-${data.newId}`);
+            revalidatePath(`/tni/${data.newId}`);
+        }
         revalidatePath(`/tni/${empId}`);
         revalidatePath(`/admin/employee-tni`);
+        revalidatePath(`/trainer/employee-tni`);
         return { success: true, employee: updated };
     } catch (error: any) {
         console.error('Profile Update Error:', error);
@@ -304,7 +309,7 @@ export async function submitTNINomination(formData: FormData) {
             }
         }
 
-        revalidateTag('employee-profile', 'max');
+        updateTag(`employee-${empId}`);
         revalidateTag('manager-approval', 'max');
         revalidateTag('tni-reports', 'max');
     } catch (error) {
@@ -359,8 +364,8 @@ export async function updateNominationStatus(nominationId: string, status: 'Appr
         // Revalidate the Employee's Dashboard (so they see the change)
         revalidatePath(`/tni/${updatedNomination.empId}`);
 
-        // Invalidate the cache for the profile fetcher
-        revalidateTag('employee-profile', 'max');
+        // Invalidate the cache for this specific employee's profile immediately
+        updateTag(`employee-${updatedNomination.empId}`);
 
         // Invalidate the manager approval cache
         revalidateTag('manager-approval', 'max');
@@ -398,16 +403,18 @@ export async function markNominationInactive(nominationId: string) {
     }
 
     try {
-        await db.nomination.update({
+        const updated = await db.nomination.update({
             where: { id: nominationId },
             data: {
                 status: 'Inactive',
                 managerApprovalStatus: 'Inactive'
-            }
+            },
+            select: { empId: true }
         });
-        revalidateTag('employee-profile', 'max');
+        updateTag(`employee-${updated.empId}`);
         revalidateTag('manager-approval', 'max');
         revalidateTag('tni-reports', 'max');
+        revalidatePath(`/tni/${updated.empId}`);
         revalidatePath('/admin/tni-dashboard/nominations');
         return { success: true };
     } catch (error) {

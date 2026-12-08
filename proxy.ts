@@ -19,9 +19,9 @@ function isTroubleshootHost(host: string | null): boolean {
     if (!host) return false;
     const hostname = host.toLowerCase().split(':')[0];
     // Favor production hostname, but allow 'troubleshoot' prefix for local dev if env is set
-    return hostname === 'hemmts.academythriveni.com' || 
-           hostname.includes('hemmts') || 
-           hostname.startsWith('troubleshoot');
+    return hostname === 'hemmts.academythriveni.com' ||
+        hostname.includes('hemmts') ||
+        hostname.startsWith('troubleshoot');
 }
 
 export default authProxy(async (req) => {
@@ -30,7 +30,8 @@ export default authProxy(async (req) => {
 
     // --- Subdomain Routing Logic ---
     if (isTroubleshootHost(host)) {
-        const isAuth = req.cookies.get('troubleshoot_auth')?.value === 'true';
+        // Authenticated purely via unified NextAuth session
+        const isAuth = !!req.auth?.user;
 
         // Skip for static assets, API, or if already on a /troubleshoot path
         const isStatic = pathname.startsWith('/_next') ||
@@ -39,7 +40,7 @@ export default authProxy(async (req) => {
             /\.(?:svg|png|jpg|jpeg|gif|ico|css|js|woff|woff2|ttf|webmanifest)$/.test(pathname);
 
         // Redirect to login if not authenticated
-        if (!isAuth && !pathname.startsWith('/login') && !isStatic && !pathname.startsWith('/api')) {
+        if (!isAuth && !pathname.startsWith('/login') && !pathname.startsWith('/change-password') && !isStatic && !pathname.startsWith('/api')) {
             const url = req.nextUrl.clone();
             url.pathname = '/login';
             return NextResponse.redirect(url);
@@ -47,9 +48,8 @@ export default authProxy(async (req) => {
 
         if (!isStatic && !pathname.startsWith('/troubleshoot')) {
             // Block non-troubleshoot app routes on the subdomain
-            const blockedPrefixes = ['/admin', '/login', '/trainer', '/join', '/tni'];
-            // EXCEPT /login which we need for auth flow
-            if (blockedPrefixes.some(prefix => pathname.startsWith(prefix) && prefix !== '/login')) {
+            const blockedPrefixes = ['/admin', '/trainer', '/join', '/tni'];
+            if (blockedPrefixes.some(prefix => pathname.startsWith(prefix))) {
                 const url = req.nextUrl.clone();
                 url.pathname = '/';
                 return NextResponse.redirect(url);

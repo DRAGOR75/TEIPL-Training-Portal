@@ -9,12 +9,11 @@ import { auth } from '@/auth';
 export const dynamic = 'force-dynamic';
 
 export default async function EmployeeCalendarPage() {
-    const cookieStore = await cookies();
-    const empId = cookieStore.get('employee_id')?.value;
-    const sessionUser = await auth();
+    const session = await auth();
+    const empId = session?.user?.id;
 
-    if (!empId && !sessionUser) {
-        redirect('/user-hub');
+    if (!session?.user) {
+        redirect('/login');
     }
 
     const [programs, rawSessions, trainers, locations] = await Promise.all([
