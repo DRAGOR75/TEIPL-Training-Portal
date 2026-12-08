@@ -173,42 +173,39 @@ type NavTab = {
 };
 
 const ADMIN_TABS: NavTab[] = [
-    { id: 'hub', label: 'Admin Hub', href: '/admin', icon: HiOutlineSquares2X2, exactMatch: true },
-    { id: 'employee-tni', label: 'TNI & Training Records', href: '/admin/employee-tni', icon: HiOutlineClipboardDocumentList },
-    { id: 'feedback', label: 'Feedback', href: '/admin/dashboard', icon: HiOutlineChatBubbleBottomCenterText },
-    { id: 'tni', label: 'Master Data', href: '/admin/tni-dashboard', icon: HiOutlineClipboardDocumentList },
-    { id: 'troubleshooting', label: 'Diagnostics', href: '/admin/troubleshooting', icon: HiOutlineWrench },
-    { id: 'manuals', label: 'Manuals', href: '/training-manuals', icon: HiOutlineBookOpen },
-    { id: 'cohorts', label: 'Cohort Control Panel', href: '/admin/cohorts', icon: HiOutlineAcademicCap },
-    { id: 'sessions', label: 'Sessions', href: '/admin/sessions', icon: HiOutlineUsers },
+    { id: 'planning', label: 'Training Calendar', href: '/admin/tni-dashboard/calendar', icon: HiOutlineCalendarDays },
+    { id: 'employee-tni', label: 'Profile & TNI', href: '/admin/employee-tni', icon: HiOutlineClipboardDocumentList },
     { id: 'registration-requests', label: 'Registration Requests', href: '/admin/registration-requests', icon: HiOutlineUserPlus },
-    { id: 'planning', label: 'Calendar', href: '/admin/tni-dashboard/calendar', icon: HiOutlineCalendarDays },
-    { id: 'reports', label: 'Reports', href: '/admin/reports', icon: HiOutlineChartBar, exactMatch: true },
+    { id: 'sessions', label: 'Training Sessions', href: '/admin/sessions', icon: HiOutlineUsers },
+    { id: 'feedback', label: 'Training Feedback', href: '/admin/dashboard', icon: HiOutlineChatBubbleBottomCenterText },
+    { id: 'cohorts', label: 'Cohort Control Panel', href: '/admin/cohorts', icon: HiOutlineAcademicCap },
+    { id: 'reports', label: 'Training Reports / TNI Analytics', href: '/admin/reports', icon: HiOutlineChartBar, exactMatch: true },
+    { id: 'workforce-status', label: 'Workforce Training & Deficit Analytics', href: '/admin/reports/workforce-training-status', icon: HiOutlineBuildingOffice2 },
     { id: 'trainer-performance', label: 'Trainer Performance', href: '/admin/reports/trainer-performance', icon: HiOutlineChartBar },
-    { id: 'workforce-status', label: 'Workforce Training Status', href: '/admin/reports/workforce-training-status', icon: HiOutlineBuildingOffice2 },
-    { id: 'manager-team', label: 'Manager & Team Training', href: '/admin/reports/manager-team', icon: HiOutlineUsers },
-    { id: 'looker', label: 'Looker Reports', href: 'https://datastudio.google.com/reporting/1d92cfc8-4daa-4419-9966-4bc9dc0947a5/page/G1izF', icon: SiLooker, isExternal: true },
+    { id: 'looker', label: 'Data Studio', href: 'https://datastudio.google.com/reporting/1d92cfc8-4daa-4419-9966-4bc9dc0947a5/page/G1izF', icon: SiLooker, isExternal: true },
+    { id: 'manager-team', label: 'Manager & Team Management', href: '/admin/reports/manager-team', icon: HiOutlineUsers },
+    { id: 'tni', label: 'Master Data', href: '/admin/tni-dashboard', icon: HiOutlineClipboardDocumentList, exactMatch: true },
+    { id: 'troubleshooting', label: 'HEMM Troubleshooting', href: '/admin/troubleshooting', icon: HiOutlineWrench },
+    { id: 'manuals', label: 'Manuals', href: '/training-manuals', icon: HiOutlineBookOpen },
     { id: 'email', label: 'Bulk Email', href: '/admin/bulk-email', icon: HiOutlinePaperAirplane },
 ];
 
 const TRAINER_TABS: NavTab[] = [
-    { id: 'hub', label: 'Trainer Hub', href: '/trainer', icon: HiOutlineSquares2X2, exactMatch: true },
+    { id: 'calendar', label: 'Training Calendar', href: '/calendar', icon: HiOutlineCalendarDays },
     { id: 'employee-tni', label: 'Profile & TNI', href: '/trainer/employee-tni', icon: HiOutlineClipboardDocumentList },
     { id: 'sessions', label: 'Training Sessions', href: '/trainer/sessions', icon: HiOutlineUsers },
     { id: 'feedback', label: 'Training Feedback', href: '/trainer/dashboard', icon: HiOutlineChatBubbleBottomCenterText },
-    { id: 'calendar', label: 'Calendar', href: '/calendar', icon: HiOutlineCalendarDays },
+    { id: 'workforce-status', label: 'Workforce Training & Deficit Analytics', href: '/trainer/workforce-training-status', icon: HiOutlineBuildingOffice2 },
     { id: 'reports', label: 'Performance & Impact', href: '/trainer/reports', icon: HiOutlineChartBar },
-    { id: 'manager-team', label: 'Manager & Team Training', href: '/trainer/manager-team', icon: HiOutlineUsers },
-    { id: 'workforce-status', label: 'Workforce Training Status', href: '/trainer/workforce-training-status', icon: HiOutlineBuildingOffice2 },
-    { id: 'looker', label: 'Looker Reports', href: 'https://lookerstudio.google.com/reporting/de8484cd-fb51-4155-b9d5-1130c3365c4f/page/p_px2aw4z0yd', icon: SiLooker, isExternal: true },
+    { id: 'looker', label: 'Data Studio', href: 'https://lookerstudio.google.com/reporting/de8484cd-fb51-4155-b9d5-1130c3365c4f/page/p_px2aw4z0yd', icon: SiLooker, isExternal: true },
+    { id: 'manager-team', label: 'Manager & Team Management', href: '/trainer/manager-team', icon: HiOutlineUsers },
     { id: 'help', label: 'Help Book', href: 'https://drive.google.com/file/d/1zki4mlepeFs7j_KILirR64kNcWkwuMeO/view?usp=drive_link', icon: HiOutlineQuestionMarkCircle, isExternal: true },
 ];
 
 function getUserTabs(userId?: string): NavTab[] {
     return [
-        { id: 'dashboard', label: 'Dashboard', href: '/user-hub/dashboard', icon: HiOutlineSquares2X2, exactMatch: true },
-        { id: 'tni', label: 'My TNI & Profile', href: `/tni/${userId}`, icon: HiOutlineClipboardDocumentList },
         { id: 'calendar', label: 'Training Calendar', href: '/calendar', icon: HiOutlineCalendarDays },
+        { id: 'tni', label: 'Profile & TNI', href: `/tni/${userId}`, icon: HiOutlineClipboardDocumentList },
         { id: 'troubleshoot', label: 'Troubleshooting Library', href: '/troubleshoot', icon: HiOutlineWrench },
     ];
 }
