@@ -29,16 +29,23 @@ export default function ChangePasswordPage() {
             setSuccess(true);
             const empId = res.empId;
 
+            const hostname = window.location.hostname.toLowerCase();
+            const isTroubleshootHost =
+                hostname === 'hemmts.academythriveni.com' ||
+                hostname.includes('hemmts') ||
+                hostname.startsWith('troubleshoot');
+            const targetUrl = isTroubleshootHost ? '/' : '/user-hub/dashboard';
+
             // Re-authenticate with the new password to update the session cleanly
             if (empId && newPassword) {
                 await signIn('credentials', {
                     username: empId,
                     password: newPassword,
                     redirect: true,
-                    callbackUrl: '/user-hub/dashboard',
+                    callbackUrl: targetUrl,
                 });
             } else {
-                window.location.href = '/user-hub/dashboard';
+                window.location.href = targetUrl;
             }
         }
     }

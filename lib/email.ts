@@ -26,25 +26,22 @@ const getGmailClient = () => {
  * HELPER: Get Base URL dynamically
  */
 export const getBaseUrl = () => {
-  // If in Vercel environment, prefer the real domain over any localhost fallback
-  if (process.env.VERCEL_ENV === 'production') {
-    return 'https://teipl-training.vercel.app';
+  // Prefer explicit NEXT_PUBLIC_APP_URL if configured (and not localhost in production)
+  const appUrl = clean(process.env.NEXT_PUBLIC_APP_URL);
+  if (appUrl && (!appUrl.includes('localhost') || process.env.NODE_ENV !== 'production')) {
+    return appUrl.replace(/\/+$/, '');
+  }
+
+  // Production portal domain fallback
+  if (process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production') {
+    return 'https://portal.academythriveni.com';
   }
 
   if (process.env.VERCEL_URL) {
     return `https://${process.env.VERCEL_URL}`;
   }
 
-  // Use NEXT_PUBLIC_APP_URL if provided and not localhost in production
-  if (process.env.NEXT_PUBLIC_APP_URL && (!process.env.NEXT_PUBLIC_APP_URL.includes('localhost') || process.env.NODE_ENV !== 'production')) {
-    return process.env.NEXT_PUBLIC_APP_URL;
-  }
-
-  if (process.env.NODE_ENV === 'production') {
-    return 'https://teipl-training.vercel.app';
-  }
-
-  return process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  return appUrl || 'http://localhost:3000';
 };
 
 /**

@@ -46,7 +46,15 @@ export default function LoginPage() {
                     return;
                 }
 
-                if (role === "ADMIN") {
+                const hostname = window.location.hostname.toLowerCase();
+                const isTroubleshootHost =
+                    hostname === "hemmts.academythriveni.com" ||
+                    hostname.includes("hemmts") ||
+                    hostname.startsWith("troubleshoot");
+
+                if (isTroubleshootHost) {
+                    window.location.href = "/";
+                } else if (role === "ADMIN") {
                     window.location.href = "/admin";
                 } else if (role === "TRAINER") {
                     window.location.href = "/trainer";
