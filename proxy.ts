@@ -33,22 +33,27 @@ export default authProxy(async (req) => {
         // Authenticated purely via unified NextAuth session
         const isAuth = !!req.auth?.user;
 
-        // Skip for static assets, API, or if already on a /troubleshoot path
+        // Skip for static assets, API, or auth pages
         const isStatic = pathname.startsWith('/_next') ||
             pathname.startsWith('/api') ||
             pathname.startsWith('/favicon') ||
             /\.(?:svg|png|jpg|jpeg|gif|ico|css|js|woff|woff2|ttf|webmanifest)$/.test(pathname);
 
+        const isAuthPage = pathname.startsWith('/login') ||
+            pathname.startsWith('/change-password') ||
+            pathname.startsWith('/forgot-password') ||
+            pathname.startsWith('/reset-password');
+
         // Redirect to login if not authenticated
-        if (!isAuth && !pathname.startsWith('/login') && !pathname.startsWith('/change-password') && !isStatic && !pathname.startsWith('/api')) {
+        if (!isAuth && !isAuthPage && !isStatic) {
             const url = req.nextUrl.clone();
             url.pathname = '/login';
             return NextResponse.redirect(url);
         }
 
-        if (!isStatic && !pathname.startsWith('/troubleshoot')) {
+        if (!isStatic && !isAuthPage && !pathname.startsWith('/troubleshoot')) {
             // Block non-troubleshoot app routes on the subdomain
-            const blockedPrefixes = ['/admin', '/trainer', '/join', '/tni'];
+            const blockedPrefixes = ['/admin', '/trainer', '/join', '/tni', '/user-hub'];
             if (blockedPrefixes.some(prefix => pathname.startsWith(prefix))) {
                 const url = req.nextUrl.clone();
                 url.pathname = '/';
