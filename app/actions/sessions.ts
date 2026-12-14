@@ -428,7 +428,6 @@ export async function createSession(formData: FormData) {
                             data: {
                                 batchId: batch.id,
                                 status: 'Batched',
-                                source: 'COHORT',
                                 managerApprovalStatus: 'Approved'
                             }
                         });
@@ -813,7 +812,7 @@ export async function joinBatch(batchId: string, empId: string, managerDetails?:
                 data: {
                     batchId,
                     status: 'Batched',
-                    source: 'QR',
+                    ...(existingProgramTni.source ? {} : { source: 'QR' }),
                     managerApprovalStatus: batch.trainingSession?.requireManagerApproval ? 'Pending' : 'Approved'
                 }
             });
@@ -997,7 +996,7 @@ export async function registerAndJoinBatch(batchId: string, formData: {
                 data: {
                     batchId,
                     status: 'Batched',
-                    source: 'QR',
+                    ...(existingProgramTni.source ? {} : { source: 'QR' }),
                     managerApprovalStatus: batch.trainingSession?.requireManagerApproval ? 'Pending' : 'Approved'
                 }
             });
