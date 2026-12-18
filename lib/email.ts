@@ -866,3 +866,100 @@ export async function sendPasswordResetEmail({
 
   return sendEmail({ to, subject, html });
 }
+
+/**
+ * CONSOLIDATED POST-TRAINING ASSESSMENT EMAIL (Step 1: Employee Self-Assessment)
+ */
+export async function sendPeriodAssessmentEmployeeEmail({
+  employeeEmail,
+  employeeName,
+  periodLabel,
+  programNames,
+  assessmentId,
+}: {
+  employeeEmail: string;
+  employeeName: string;
+  periodLabel: string;
+  programNames: string[];
+  assessmentId: string;
+}) {
+  const baseUrl = getBaseUrl();
+  const token = generateSecureToken(assessmentId);
+  const assessmentLink = `${baseUrl}/assessment/employee/${assessmentId}?token=${token}`;
+  const programsListHtml = programNames
+    .map((name) => `<li style="margin: 4px 0;">${name}</li>`)
+    .join('');
+
+  const html = `
+    <div style="font-family: Helvetica, Arial, sans-serif; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #1e3a8a; margin-top: 0;">30<sup style="font-size: 0.65em;">(+)</sup> Days Post-Training Effectiveness Feedback (${periodLabel})</h2>
+      <p>Dear <strong>${employeeName}</strong>,</p>
+      <p>Based on your training attendance during <strong>${periodLabel}</strong>, please complete your consolidated 30<sup style="font-size: 0.7em;">(+)</sup> Days Post-Training Effectiveness Feedback covering the following program(s):</p>
+      <ul style="background: #f8fafc; padding: 12px 28px; border-radius: 8px; border: 1px solid #e2e8f0; color: #334155;">
+        ${programsListHtml}
+      </ul>
+      <p>Once you submit your feedback, it will be routed to your Reporting Manager for validation.</p>
+      <p style="margin: 24px 0;">
+        <a href="${assessmentLink}" style="background: #1e3a8a; color: white; padding: 12px 24px; text-decoration: none; display: inline-block; border-radius: 6px; font-weight: bold;">
+          Click here to open the feedback form
+      </p>
+      <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
+      <small style="color: #888;">This is an automated message from the Thriveni Training Management System.</small>
+    </div>`;
+
+  return await sendEmail({
+    to: employeeEmail,
+    subject: `Action Required: 30(+) Days Post-Training Effectiveness Feedback (${periodLabel})`,
+    html,
+  });
+}
+
+/**
+ * CONSOLIDATED POST-TRAINING ASSESSMENT EMAIL (Step 2: Manager Review)
+ */
+export async function sendPeriodAssessmentManagerEmail({
+  managerEmail,
+  managerName,
+  employeeName,
+  periodLabel,
+  programNames,
+  assessmentId,
+}: {
+  managerEmail: string;
+  managerName?: string | null;
+  employeeName: string;
+  periodLabel: string;
+  programNames: string[];
+  assessmentId: string;
+}) {
+  const baseUrl = getBaseUrl();
+  const token = generateSecureToken(assessmentId);
+  const reviewLink = `${baseUrl}/assessment/manager/${assessmentId}?token=${token}`;
+  const programsListHtml = programNames
+    .map((name) => `<li style="margin: 4px 0;">${name}</li>`)
+    .join('');
+
+  const html = `
+    <div style="font-family: Helvetica, Arial, sans-serif; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #312e81; margin-top: 0;">Manager 30<sup style="font-size: 0.65em;">(+)</sup> Days Post-Training Effectiveness Feedback (${periodLabel})</h2>
+      <p>Dear <strong>${managerName || 'Reporting Manager'}</strong>,</p>
+      <p><strong>${employeeName}</strong> has completed their 30<sup style="font-size: 0.7em;">(+)</sup> Days Post-Training Effectiveness Feedback for <strong>${periodLabel}</strong> covering:</p>
+      <ul style="background: #f8fafc; padding: 12px 28px; border-radius: 8px; border: 1px solid #e2e8f0; color: #334155;">
+        ${programsListHtml}
+      </ul>
+      <p>Please review and validate their effectiveness ratings below:</p>
+      <p style="margin: 24px 0;">
+        <a href="${reviewLink}" style="background: #312e81; color: white; padding: 12px 24px; text-decoration: none; display: inline-block; border-radius: 6px; font-weight: bold;">
+          Review & Validate Feedback
+        </a>
+      </p>
+      <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
+      <small style="color: #888;">This is an automated message from the Thriveni Training Management System.</small>
+    </div>`;
+
+  return await sendEmail({
+    to: managerEmail,
+    subject: `Manager Review Required: ${employeeName} — 30(+) Days Post-Training Effectiveness Feedback (${periodLabel})`,
+    html,
+  });
+}

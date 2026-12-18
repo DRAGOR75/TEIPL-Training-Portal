@@ -50,6 +50,7 @@ model Employee {
   qualifications        Qualifications[] //Qualifications for the employee
   testRecords           TestRecord[]
   lmsRecords            LmsRecord[]
+  postTrainingAssessments PostTrainingAssessment[]
 
   @@map("employees")
 }
@@ -1006,6 +1007,52 @@ model LmsRecord {
   @@map("lms_records")
 }
 
+
+// --- CONSOLIDATED POST-TRAINING ASSESSMENT (1-2 MONTH MONITORING) ---
+model PostTrainingAssessment {
+  id               String   @id @default(uuid())
+  empId            String   @map("emp_id")
+  periodLabel      String   @map("period_label") // e.g., "Nov–Dec 2026"
+  periodStart      DateTime @map("period_start")
+  periodEnd        DateTime @map("period_end")
+  attendedSessions Json     @map("attended_sessions") // Array of { sessionId, programName, startDate, endDate, trainerName }
+
+  // Workflow: SentToEmployee -> AwaitingManager -> NeedsManager -> Completed
+  status              String    @default("SentToEmployee")
+  sentAt              DateTime  @default(now()) @map("sent_at")
+  employeeSubmittedAt DateTime? @map("employee_submitted_at")
+  managerSubmittedAt  DateTime? @map("manager_submitted_at")
+
+  // Step 1: Employee Self-Assessment
+  preTrainingRating  Int?    @map("pre_training_rating")
+  postTrainingRating Int?    @map("post_training_rating")
+  selfConfidence     Int?    @map("self_confidence")
+  topicsApplied      String? @map("topics_applied") @db.Text
+  actionPlan         String? @map("action_plan") @db.Text
+  supportNeeded      String? @map("support_needed") @db.Text
+
+  // Step 2: Manager Assessment
+  managerEmail   String? @map("manager_email")
+  managerName    String? @map("manager_name")
+  q1_Relevance   Int?    @map("q1_relevance")
+  q2_Application Int?    @map("q2_application")
+  q3_Performance Int?    @map("q3_performance")
+  q4_Influence   Int?    @map("q4_influence")
+  q5_Efficiency  Int?    @map("q5_efficiency")
+  averageRating  Float?  @map("average_rating")
+  managerAgrees  String? @map("manager_agrees")
+  managerComment String? @map("manager_comment") @db.Text
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  employee Employee @relation(fields: [empId], references: [id], onDelete: Cascade)
+
+  @@unique([empId, periodLabel])
+  @@index([empId])
+  @@index([status])
+  @@map("post_training_assessments")
+}
 
 // 27. Backup tables preserved in database (Ignored by Prisma Client, protected from db push drops)
 model BackupTrainingHistory {

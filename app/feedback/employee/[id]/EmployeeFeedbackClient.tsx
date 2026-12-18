@@ -20,15 +20,21 @@ const RatingQuestion = ({ label, name, leftLabel, rightLabel }: { label: string;
     </div>
 );
 
-export function EmployeeFeedbackClient({ 
-    enrollmentId, 
-    token, 
-    programName, 
-    saveFeedback 
-}: { 
-    enrollmentId: string, 
-    token: string, 
+export function EmployeeFeedbackClient({
+    enrollmentId,
+    assessmentId,
+    token,
+    programName,
+    employeeName,
+    sessions,
+    saveFeedback
+}: {
+    enrollmentId?: string,
+    assessmentId?: string,
+    token: string,
     programName: string,
+    employeeName?: string,
+    sessions?: { sessionId: string; programName: string; startDate: string }[],
     saveFeedback: (formData: FormData) => Promise<void>
 }) {
     return (
@@ -39,13 +45,50 @@ export function EmployeeFeedbackClient({
 
             <div className="max-w-2xl w-full bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden">
                 <div className="bg-slate-900 p-6 text-white">
-                    <h1 className="text-2xl font-bold">Post training (30 days) performance feedback</h1>
-                    <p className="opacity-80 text-sm mt-1">Please rate the impact of: <span className="font-bold text-blue-300">{programName}</span></p>
+                    <h1 className="text-2xl font-bold">
+                        {sessions ? (
+                            <>30<sup className="text-[0.65em] font-semibold">(+)</sup> Days Post-Training Effectiveness Feedback</>
+                        ) : (
+                            'Post training (30 days) performance feedback'
+                        )}
+                    </h1>
+                    <p className="opacity-80 text-sm mt-1">
+                        {employeeName ? (
+                            <>Participant: <span className="font-bold text-white">{employeeName}</span> • Period: <span className="font-bold text-blue-300">{programName}</span></>
+                        ) : (
+                            <>Please rate the impact of: <span className="font-bold text-blue-300">{programName}</span></>
+                        )}
+                    </p>
                 </div>
 
                 <form action={saveFeedback} className="p-8 space-y-6">
-                    <input type="hidden" name="enrollmentId" value={enrollmentId} />
+                    {enrollmentId && <input type="hidden" name="enrollmentId" value={enrollmentId} />}
+                    {assessmentId && <input type="hidden" name="assessmentId" value={assessmentId} />}
                     <input type="hidden" name="token" value={token} />
+
+                    {sessions && sessions.length > 0 && (
+                        <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-2">
+                            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                Trainings Attended ({sessions.length})
+                            </p>
+                            <ul className="space-y-1.5 text-sm text-slate-800">
+                                {sessions.map((s) => (
+                                    <li
+                                        key={s.sessionId}
+                                        className="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-md border border-slate-200"
+                                    >
+                                        <span className="font-semibold">{s.programName}</span>
+                                        <span className="text-xs text-slate-500">
+                                            {new Date(s.startDate).toLocaleDateString('en-GB', {
+                                                day: '2-digit',
+                                                month: 'short',
+                                            })}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
 
                     <div className="space-y-4">
                         <RatingQuestion name="q1" label="Q1. This program was relevant and useful for my current work." leftLabel="Strongly Disagree" rightLabel="Strongly Agree" />

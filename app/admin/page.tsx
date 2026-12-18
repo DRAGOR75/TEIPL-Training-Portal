@@ -78,6 +78,15 @@ export default async function AdminHubPage() {
                         color="blue"
                     />
 
+                    <AdminCard
+                        href="/admin/feedback-monitoring"
+                        title="Feedback Monitoring"
+                        description="Track month-wise attendance & feedback and send consolidated post-training assessments."
+                        icon={<HiOutlineClipboardDocumentList size={24} />}
+                        tag="Monitoring"
+                        color="indigo"
+                    />
+
 
 
 
