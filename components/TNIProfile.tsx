@@ -106,7 +106,7 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
         status: employee.status || 'Active',
         departmentGroup: employee.departmentGroup || '',
         region: employee.region || '',
-        organization: ['LMEL', 'TSMPL', 'MTLL', 'TEIPL', ''].includes(employee.organization || '') ? (employee.organization || '') : 'OTHER_CUSTOM',
+        organization: ['LMEL', 'TSMPL', 'MTLL', 'TEIPL', 'LICL', 'TLSPL', ''].includes(employee.organization || '') ? (employee.organization || '') : 'OTHER_CUSTOM',
         highestQualification: employee.highestQualification || '',
         department: employee.department || '',
         aadharNumber: employee.aadharNumber || '',
@@ -462,7 +462,9 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
                                 <option value="TSMPL">TSMPL</option>
                                 <option value="MTLL">MTLL</option>
                                 <option value="TEIPL">TEIPL</option>
-                                {formData.organization && !['LMEL', 'TSMPL', 'MTLL', 'TEIPL', 'OTHER_CUSTOM'].includes(formData.organization) && (
+                                <option value="LICL">LICL</option>
+                                <option value="TLSPL">TLSPL</option>
+                                {formData.organization && !['LMEL', 'TSMPL', 'MTLL', 'TEIPL', 'LICL', 'TLSPL', 'OTHER_CUSTOM'].includes(formData.organization) && (
                                     <option value={formData.organization}>{formData.organization}</option>
                                 )}
                                 <option value="OTHER_CUSTOM">Other (Type Custom)</option>

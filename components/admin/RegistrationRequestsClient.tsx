@@ -1108,7 +1108,9 @@ function ReviewModal({
                                         { label: 'TSMPL', value: 'TSMPL' },
                                         { label: 'MTLL', value: 'MTLL' },
                                         { label: 'TEIPL', value: 'TEIPL' },
-                                        ...(selectedOrganization && !['LMEL', 'TSMPL', 'MTLL', 'TEIPL'].includes(selectedOrganization) ? [{ label: selectedOrganization, value: selectedOrganization }] : [])
+                                        { label: 'LICL', value: 'LICL' },
+                                        { label: 'TLSPL', value: 'TLSPL' },
+                                        ...(selectedOrganization && !['LMEL', 'TSMPL', 'MTLL', 'TEIPL', 'LICL', 'TLSPL'].includes(selectedOrganization) ? [{ label: selectedOrganization, value: selectedOrganization }] : [])
                                     ]}
                                     onChange={setSelectedOrganization}
                                     placeholder="Select Organization"

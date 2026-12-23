@@ -728,7 +728,9 @@ export default function JoinPage() {
                                             { label: 'LMEL', value: 'LMEL' },
                                             { label: 'TSMPL', value: 'TSMPL' },
                                             { label: 'MTLL', value: 'MTLL' },
-                                            { label: 'TEIPL', value: 'TEIPL' }
+                                            { label: 'TEIPL', value: 'TEIPL' },
+                                            { label: 'LICL', value: 'LICL' },
+                                            { label: 'TLSPL', value: 'TLSPL' }
                                         ]}
                                         value={regData.organization}
                                         onChange={(val) => setRegData({ ...regData, organization: String(val) })}

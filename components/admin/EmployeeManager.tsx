@@ -864,7 +864,9 @@ function EmployeeModal({ employee, isEdit, onClose, onSubmit, sectionOptions, lo
                                             { label: 'TSMPL', value: 'TSMPL' },
                                             { label: 'MTLL', value: 'MTLL' },
                                             { label: 'TEIPL', value: 'TEIPL' },
-                                            ...(employee?.organization && employee.organization !== 'OTHER_CUSTOM' && !['LMEL', 'TSMPL', 'MTLL', 'TEIPL'].includes(employee.organization) ? [{ label: employee.organization, value: employee.organization }] : []),
+                                            { label: 'LICL', value: 'LICL' },
+                                            { label: 'TLSPL', value: 'TLSPL' },
+                                            ...(employee?.organization && employee.organization !== 'OTHER_CUSTOM' && !['LMEL', 'TSMPL', 'MTLL', 'TEIPL', 'LICL', 'TLSPL'].includes(employee.organization) ? [{ label: employee.organization, value: employee.organization }] : []),
                                             { label: 'Other (Type Custom)', value: 'OTHER_CUSTOM' }
                                         ]}
                                         onChange={(val) => {
