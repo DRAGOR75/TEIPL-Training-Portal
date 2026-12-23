@@ -39,10 +39,19 @@ export default async function UserHubDashboardPage() {
             <div className="container mx-auto px-6 py-12 max-w-7xl">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
 
-                    {/* Card 1: Training Management - Blue */}
+                    <UserCard
+                        href="/calendar"
+                        title="Training Calendar"
+                        description="View the trainer's master schedule and upcoming training sessions."
+                        icon={<HiOutlineCalendar size={32} />}
+                        tag="Schedule"
+                        color="emerald"
+                    />
+
+
                     <UserCard
                         href={`/tni/${empId}`}
-                        title="Training Dashboard"
+                        title="My Training Dashboard"
                         description="Update your Training Need Identification, Nominations and Track your learning journey."
                         icon={<HiOutlineClipboardDocumentList size={32} />}
                         tag="Personal Growth"
@@ -60,14 +69,7 @@ export default async function UserHubDashboardPage() {
                         color="red"
                     />
 
-                    <UserCard
-                        href="/calendar"
-                        title="Training Calendar"
-                        description="View the trainer's master schedule and upcoming training sessions."
-                        icon={<HiOutlineCalendar size={32} />}
-                        tag="Schedule"
-                        color="emerald"
-                    />
+
 
                 </div>
 

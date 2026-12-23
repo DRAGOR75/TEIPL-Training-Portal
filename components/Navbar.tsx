@@ -205,7 +205,7 @@ const TRAINER_TABS: NavTab[] = [
 function getUserTabs(userId?: string): NavTab[] {
     return [
         { id: 'calendar', label: 'Training Calendar', href: '/calendar', icon: HiOutlineCalendarDays },
-        { id: 'tni', label: 'Training Dashboard', href: `/tni/${userId}`, icon: HiOutlineClipboardDocumentList },
+        { id: 'tni', label: 'My Training Dashboard', href: `/tni/${userId}`, icon: HiOutlineClipboardDocumentList },
         { id: 'troubleshoot', label: 'Troubleshooting Library', href: '/troubleshoot', icon: HiOutlineWrench },
     ];
 }
