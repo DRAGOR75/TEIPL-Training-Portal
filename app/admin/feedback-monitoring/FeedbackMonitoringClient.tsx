@@ -47,6 +47,7 @@ export default function FeedbackMonitoringClient({
     const [search, setSearch] = useState('');
     const [sectionFilter, setSectionFilter] = useState('ALL');
     const [locationFilter, setLocationFilter] = useState('ALL');
+    const [sessionFilter, setSessionFilter] = useState('ALL');
     const [feedbackFilter, setFeedbackFilter] = useState<'ALL' | 'GIVEN' | 'NOT_GIVEN'>('ALL');
     const [assessmentFilter, setAssessmentFilter] = useState<string>('ALL');
 
@@ -62,10 +63,15 @@ export default function FeedbackMonitoringClient({
     const [sendToManagerNow, setSendToManagerNow] = useState(true);
     const [isSavingMgr, setIsSavingMgr] = useState(false);
 
-    async function loadPeriod(sMonth: string, eMonth: string) {
+    async function loadPeriod(sMonth: string, eMonth: string, sessId: string = 'ALL') {
         setIsFetching(true);
         setSelectedIds(new Set());
-        const res = await getFeedbackMonitoringData({ startMonth: sMonth, endMonth: eMonth });
+        setSessionFilter(sessId);
+        const res = await getFeedbackMonitoringData({
+            startMonth: sMonth,
+            endMonth: eMonth,
+            sessionId: sessId !== 'ALL' ? sessId : undefined,
+        });
         setIsFetching(false);
         if (res.success && res.data) {
             setData(res.data);
@@ -96,6 +102,9 @@ export default function FeedbackMonitoringClient({
             }
             if (sectionFilter !== 'ALL' && emp.section !== sectionFilter) return false;
             if (locationFilter !== 'ALL' && emp.location !== locationFilter) return false;
+            if (sessionFilter !== 'ALL' && !emp.attendedSessions.some((s) => s.sessionId === sessionFilter)) {
+                return false;
+            }
             if (feedbackFilter === 'GIVEN' && emp.feedbackGivenCount === 0) return false;
             if (feedbackFilter === 'NOT_GIVEN' && emp.feedbackGivenCount === emp.totalSessionsCount) return false;
 
@@ -108,7 +117,7 @@ export default function FeedbackMonitoringClient({
 
             return true;
         });
-    }, [data.employees, search, sectionFilter, locationFilter, feedbackFilter, assessmentFilter]);
+    }, [data.employees, search, sectionFilter, locationFilter, sessionFilter, feedbackFilter, assessmentFilter]);
 
     function toggleSelectAll() {
         if (selectedIds.size === filteredEmployees.length && filteredEmployees.length > 0) {
@@ -157,7 +166,7 @@ export default function FeedbackMonitoringClient({
         toast.success(parts.join(' • '));
 
         setSelectedIds(new Set());
-        await loadPeriod(startMonth, endMonth);
+        await loadPeriod(startMonth, endMonth, sessionFilter);
     }
 
     async function handleCopyLink(assessmentId: string, target: 'employee' | 'manager') {
@@ -212,7 +221,7 @@ export default function FeedbackMonitoringClient({
 
         toast.success('Manager assigned successfully!');
         setManagerModalRow(null);
-        await loadPeriod(startMonth, endMonth);
+        await loadPeriod(startMonth, endMonth, sessionFilter);
     }
 
     function exportCSV() {
@@ -262,7 +271,7 @@ export default function FeedbackMonitoringClient({
             case 'AwaitingManager':
                 return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700">Awaiting Manager</span>;
             case 'NeedsManager':
-                return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Needs Manager</span>;
+                return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Employee Done • Assign Manager</span>;
             case 'SentToEmployee':
                 return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">Sent to Employee</span>;
             default:
@@ -347,7 +356,7 @@ export default function FeedbackMonitoringClient({
                         {data.kpis.assessmentSentToEmployee + data.kpis.assessmentAwaitingManager + data.kpis.assessmentNeedsManager}
                     </div>
                     <div className="text-xs text-slate-500 mt-1">
-                        {data.kpis.assessmentNotSent} not sent • {data.kpis.assessmentNeedsManager} needs manager
+                        {data.kpis.assessmentNotSent} not sent • {data.kpis.assessmentNeedsManager} awaiting manager assignment
                     </div>
                 </div>
                 <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
@@ -420,6 +429,28 @@ export default function FeedbackMonitoringClient({
                     </select>
 
                     <select
+                        value={sessionFilter}
+                        onChange={(e) => loadPeriod(startMonth, endMonth, e.target.value)}
+                        disabled={isFetching}
+                        className="text-xs border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 font-medium max-w-[260px]"
+                    >
+                        <option value="ALL">All Sessions (Selected Period)</option>
+                        {data.filterOptions.sessions.map((s) => {
+                            const dateLabel = new Date(s.startDate).toLocaleDateString('en-GB', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                                timeZone: 'UTC',
+                            });
+                            return (
+                                <option key={s.id} value={s.id}>
+                                    {s.programName} ({dateLabel})
+                                </option>
+                            );
+                        })}
+                    </select>
+
+                    <select
                         value={feedbackFilter}
                         onChange={(e) => setFeedbackFilter(e.target.value as 'ALL' | 'GIVEN' | 'NOT_GIVEN')}
                         className="text-xs border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 font-medium"
@@ -437,7 +468,7 @@ export default function FeedbackMonitoringClient({
                         <option value="ALL">All Assessment Status</option>
                         <option value="NotSent">Not Sent</option>
                         <option value="SentToEmployee">Sent to Employee</option>
-                        <option value="NeedsManager">Needs Manager</option>
+                        <option value="NeedsManager">Employee Done • Assign Manager</option>
                         <option value="AwaitingManager">Awaiting Manager</option>
                         <option value="Completed">Completed</option>
                         <option value="MISSING_MANAGER">No Manager Email</option>
@@ -534,6 +565,11 @@ export default function FeedbackMonitoringClient({
                                             <div className="text-slate-400 text-[11px] mt-0.5">
                                                 {row.section} • {row.location}
                                             </div>
+                                            {row.email && (
+                                                <div className="text-slate-500 text-[11px] mt-0.5 break-all">
+                                                    {row.email}
+                                                </div>
+                                            )}
                                             {row.isDemoEmail && (
                                                 <span className="inline-block mt-1 px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold">
                                                     Demo Email
@@ -549,11 +585,10 @@ export default function FeedbackMonitoringClient({
                                                     <span
                                                         key={s.sessionId}
                                                         title={s.feedbackGiven ? 'Session feedback given' : 'Session feedback not given'}
-                                                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium border ${
-                                                            s.feedbackGiven
-                                                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                                                : 'bg-slate-50 text-slate-600 border-slate-200'
-                                                        }`}
+                                                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium border ${s.feedbackGiven
+                                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                            : 'bg-slate-50 text-slate-600 border-slate-200'
+                                                            }`}
                                                     >
                                                         {s.feedbackGiven ? '✓' : '•'} {s.programName}
                                                     </span>
@@ -618,10 +653,15 @@ export default function FeedbackMonitoringClient({
                                                 const isFormSent = Boolean(row.assessment);
                                                 const isEmployeeDone = Boolean(row.assessment?.employeeSubmittedAt);
                                                 const isManagerDone = Boolean(row.assessment?.managerSubmittedAt);
+                                                const isMgrDemoEmail = Boolean(
+                                                    row.managerEmail && /^\d+@thriveni\.com$/i.test(row.managerEmail.trim())
+                                                );
 
                                                 const canSendForm = !isFormSent && !isSending;
                                                 const canRemindEmployee = isFormSent && !isEmployeeDone;
+                                                const canRemindEmployeeEmail = canRemindEmployee && !row.isDemoEmail;
                                                 const canSendManager = isEmployeeDone && !isManagerDone;
+                                                const canSendManagerEmail = canSendManager && !isMgrDemoEmail;
 
                                                 return (
                                                     <div className="flex flex-col items-end gap-1.5">
@@ -630,11 +670,11 @@ export default function FeedbackMonitoringClient({
                                                             type="button"
                                                             disabled={!canSendForm}
                                                             onClick={() => handleSendAssessments([row])}
-                                                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
-                                                                canSendForm
-                                                                    ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
-                                                                    : 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                                                            }`}
+                                                            title={row.isDemoEmail ? 'Demo email: generates assessment link without sending mail' : undefined}
+                                                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${canSendForm
+                                                                ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                                                                : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                                                }`}
                                                         >
                                                             {isFormSent ? (
                                                                 <>
@@ -642,7 +682,7 @@ export default function FeedbackMonitoringClient({
                                                                 </>
                                                             ) : (
                                                                 <>
-                                                                    <HiOutlinePaperAirplane size={13} /> Send Feedback Form
+                                                                    <HiOutlinePaperAirplane size={13} /> {row.isDemoEmail ? 'Generate Form Link' : 'Send Feedback Form'}
                                                                 </>
                                                             )}
                                                         </button>
@@ -661,13 +701,13 @@ export default function FeedbackMonitoringClient({
                                                             )}
                                                             <button
                                                                 type="button"
-                                                                disabled={!canRemindEmployee}
+                                                                disabled={!canRemindEmployeeEmail}
+                                                                title={row.isDemoEmail && canRemindEmployee ? 'Demo email — emails are not sent; use Copy Link' : undefined}
                                                                 onClick={() => handleResend(row.assessment!.id, 'employee')}
-                                                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
-                                                                    canRemindEmployee
-                                                                        ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
-                                                                        : 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                                                                }`}
+                                                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${canRemindEmployeeEmail
+                                                                    ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+                                                                    : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                                                    }`}
                                                             >
                                                                 {isEmployeeDone ? (
                                                                     <>
@@ -695,19 +735,19 @@ export default function FeedbackMonitoringClient({
                                                             )}
                                                             <button
                                                                 type="button"
-                                                                disabled={!canSendManager}
+                                                                disabled={!canSendManagerEmail}
+                                                                title={isMgrDemoEmail && canSendManager ? 'Demo email — emails are not sent; use Copy Link' : undefined}
                                                                 onClick={() =>
                                                                     row.managerEmail
                                                                         ? handleResend(row.assessment!.id, 'manager')
                                                                         : openManagerModal(row)
                                                                 }
-                                                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
-                                                                    canSendManager
-                                                                        ? row.managerEmail
-                                                                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                                                                            : 'bg-rose-600 hover:bg-rose-700 text-white'
-                                                                        : 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                                                                }`}
+                                                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${canSendManagerEmail
+                                                                    ? row.managerEmail
+                                                                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                                                        : 'bg-rose-600 hover:bg-rose-700 text-white'
+                                                                    : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                                                    }`}
                                                             >
                                                                 {isManagerDone ? (
                                                                     <>
@@ -719,7 +759,7 @@ export default function FeedbackMonitoringClient({
                                                                     </>
                                                                 ) : (
                                                                     <>
-                                                                        <HiOutlineEnvelope size={13} /> Send to Manager
+                                                                        <HiOutlineEnvelope size={13} /> Remind Manager
                                                                     </>
                                                                 )}
                                                             </button>

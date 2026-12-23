@@ -27,7 +27,6 @@ export default function Navbar({ session, hostname = '' }: { session: Session | 
     const isTroubleshootPage = isTroubleshootHost ||
         pathname?.startsWith('/join') ||
         pathname?.startsWith('/feedback') ||
-        pathname?.startsWith('/tni') ||
         pathname?.startsWith('/troubleshoot') ||
         pathname?.includes('/print');
 
@@ -174,7 +173,7 @@ type NavTab = {
 
 const ADMIN_TABS: NavTab[] = [
     { id: 'planning', label: 'Training Calendar', href: '/admin/tni-dashboard/calendar', icon: HiOutlineCalendarDays },
-    { id: 'employee-tni', label: 'Profile & TNI', href: '/admin/employee-tni', icon: HiOutlineClipboardDocumentList },
+    { id: 'employee-tni', label: 'Training Dashboard', href: '/admin/employee-tni', icon: HiOutlineClipboardDocumentList },
     { id: 'registration-requests', label: 'Registration Requests', href: '/admin/registration-requests', icon: HiOutlineUserPlus },
     { id: 'sessions', label: 'Training Sessions', href: '/admin/sessions', icon: HiOutlineUsers },
     { id: 'feedback', label: 'Training Feedback', href: '/admin/dashboard', icon: HiOutlineChatBubbleBottomCenterText },
@@ -193,7 +192,7 @@ const ADMIN_TABS: NavTab[] = [
 
 const TRAINER_TABS: NavTab[] = [
     { id: 'calendar', label: 'Training Calendar', href: '/calendar', icon: HiOutlineCalendarDays },
-    { id: 'employee-tni', label: 'Profile & TNI', href: '/trainer/employee-tni', icon: HiOutlineClipboardDocumentList },
+    { id: 'employee-tni', label: 'Training Dashboard', href: '/trainer/employee-tni', icon: HiOutlineClipboardDocumentList },
     { id: 'sessions', label: 'Training Sessions', href: '/trainer/sessions', icon: HiOutlineUsers },
     { id: 'feedback', label: 'Training Feedback', href: '/trainer/dashboard', icon: HiOutlineChatBubbleBottomCenterText },
     { id: 'workforce-status', label: 'Workforce Training & Deficit Analytics', href: '/trainer/workforce-training-status', icon: HiOutlineBuildingOffice2 },
@@ -206,7 +205,7 @@ const TRAINER_TABS: NavTab[] = [
 function getUserTabs(userId?: string): NavTab[] {
     return [
         { id: 'calendar', label: 'Training Calendar', href: '/calendar', icon: HiOutlineCalendarDays },
-        { id: 'tni', label: 'Profile & TNI', href: `/tni/${userId}`, icon: HiOutlineClipboardDocumentList },
+        { id: 'tni', label: 'Training Dashboard', href: `/tni/${userId}`, icon: HiOutlineClipboardDocumentList },
         { id: 'troubleshoot', label: 'Troubleshooting Library', href: '/troubleshoot', icon: HiOutlineWrench },
     ];
 }

@@ -31,17 +31,7 @@ export default async function UserHubDashboardPage() {
                         </h1>
                         <p className="text-slate-500 font-medium">Logged in as: <span className="text-slate-800 font-bold">{session.user.name || empId} ({empId})</span></p>
 
-                        <div className="absolute right-0 top-1/2 -translate-y-1/2">
-                            <form action={async () => {
-                                'use server';
-                                await signOut({ redirectTo: '/login' });
-                            }}>
-                                <button type="submit" className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 text-sm font-bold rounded-xl transition-colors">
-                                    <HiOutlineArrowRightOnRectangle size={18} />
-                                    <span>Sign Out</span>
-                                </button>
-                            </form>
-                        </div>
+
                     </div>
                 </div>
             </div>
@@ -49,14 +39,14 @@ export default async function UserHubDashboardPage() {
             <div className="container mx-auto px-6 py-12 max-w-7xl">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
 
-                    {/* Card 1: Training Management - Amber */}
+                    {/* Card 1: Training Management - Blue */}
                     <UserCard
                         href={`/tni/${empId}`}
-                        title="Profile & TNI"
+                        title="Training Dashboard"
                         description="Update your Training Need Identification, Nominations and Track your learning journey."
                         icon={<HiOutlineClipboardDocumentList size={32} />}
                         tag="Personal Growth"
-                        color="amber"
+                        color="blue"
                     />
 
 
@@ -97,10 +87,10 @@ function UserCard({ href, title, description, icon, tag, color }: {
     description: string;
     icon: React.ReactNode;
     tag: string;
-    color: 'amber' | 'red' | 'emerald';
+    color: 'blue' | 'red' | 'emerald';
 }) {
     const colorStyles = {
-        amber: 'bg-amber-50 border-amber-100 text-amber-600 hover:border-amber-500 hover:shadow-amber-900/5',
+        blue: 'bg-blue-50 border-blue-100 text-blue-600 hover:border-blue-500 hover:shadow-blue-900/5',
         red: 'bg-red-50 border-red-100 text-red-600 hover:border-red-500 hover:shadow-red-900/5',
         emerald: 'bg-emerald-50 border-emerald-100 text-emerald-600 hover:border-emerald-500 hover:shadow-emerald-900/5',
     };

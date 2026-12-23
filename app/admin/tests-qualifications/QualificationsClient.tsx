@@ -668,13 +668,23 @@ export default function QualificationsClient({
                       {item.completionDate ? new Date(item.completionDate).toLocaleDateString() : (item.testDate ? new Date(item.testDate).toLocaleDateString() : 'N/A')}
                     </td>
                     <td className="px-4 py-2">
-                      {item.qualified ? (
+                      {activeTab === 'lms' ? (
+                        (item.qualified === true || (item.qualified !== false && Boolean(item.completionDate))) ? (
+                          <span className="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-bold inline-flex items-center gap-1.5 shadow-sm">
+                            <FiCheck /> Completed
+                          </span>
+                        ) : (
+                          <span className="text-xs bg-rose-100 text-rose-700 px-3 py-1 rounded-full font-bold shadow-sm">
+                            Not Completed
+                          </span>
+                        )
+                      ) : item.qualified ? (
                         <span className="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-bold inline-flex items-center gap-1.5 shadow-sm">
-                          <FiCheck /> {activeTab === 'lms' ? 'Completed' : 'Qualified'}
+                          <FiCheck /> Qualified
                         </span>
                       ) : (
                         <span className="text-xs bg-slate-100 text-slate-600 px-3 py-1 rounded-full font-bold shadow-sm">
-                          {activeTab === 'lms' ? 'Enrolled' : 'Pending'}
+                          Pending
                         </span>
                       )}
                     </td>

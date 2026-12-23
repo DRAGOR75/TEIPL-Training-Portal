@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { submitTNINomination, markNominationInactive } from '@/app/actions/tni';
 import { FormSubmitButton } from '@/components/FormSubmitButton';
 import SearchableSelect from './ui/SearchableSelect';
-import { HiOutlinePlus, HiOutlineXMark, HiOutlineClipboardDocumentList, HiOutlineAcademicCap, HiOutlineCheckCircle, HiOutlineClock, HiChevronDown, HiChevronUp } from 'react-icons/hi2';
+import { HiOutlinePlus, HiOutlineXMark, HiOutlineClipboardDocumentList, HiOutlineAcademicCap, HiOutlineCheckCircle, HiOutlineClock, HiOutlineDocumentCheck, HiOutlineComputerDesktop, HiChevronDown, HiChevronUp } from 'react-icons/hi2';
 
 type Program = {
     id: string;
@@ -17,12 +17,15 @@ type TNIDashboardClientProps = {
     programs: Program[];
     empId: string;
     trainingHistory?: any[];
+    testRecords?: any[];
+    lmsRecords?: any[];
     managerEmail?: string;
     managerName?: string;
     isAddTNIDisabled?: boolean;
     isTrainerView?: boolean;
     isAdminView?: boolean;
     sections?: { id: string; name: string }[];
+    activeSection?: 'HISTORY' | 'TESTS' | 'LMS' | 'TNI' | 'ADD_TNI';
 };
 
 export default function TNIDashboardClient({
@@ -30,15 +33,20 @@ export default function TNIDashboardClient({
     programs,
     empId,
     trainingHistory = [],
+    testRecords = [],
+    lmsRecords = [],
     managerEmail,
     managerName,
     isAddTNIDisabled = false,
     isTrainerView = false,
     isAdminView = false,
-    sections = []
+    sections = [],
+    activeSection
 }: TNIDashboardClientProps) {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [isHistoryOpen, setIsHistoryOpen] = useState(true);
+    const [isTestsOpen, setIsTestsOpen] = useState(true);
+    const [isLmsOpen, setIsLmsOpen] = useState(true);
     const [isActiveTNIOpen, setIsActiveTNIOpen] = useState(true);
     const [isPending, startTransition] = useTransition();
 
@@ -73,10 +81,10 @@ export default function TNIDashboardClient({
             const isScheduled = (nom: any) => nom.status === 'Batched' && nom.managerApprovalStatus === 'Approved';
             const aScheduled = isScheduled(a);
             const bScheduled = isScheduled(b);
-            
+
             if (aScheduled && !bScheduled) return -1;
             if (!aScheduled && bScheduled) return 1;
-            
+
             return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
         });
 
@@ -144,216 +152,401 @@ export default function TNIDashboardClient({
 
     const uniqueCategories = Array.from(new Set(programs.map(p => p.category))).filter(Boolean).sort();
 
+    const showHistory = !activeSection || activeSection === 'HISTORY';
+    const showTests = !activeSection || activeSection === 'TESTS';
+    const showLms = !activeSection || activeSection === 'LMS';
+    const showTni = !activeSection || activeSection === 'TNI';
+    const showAddTni = (!activeSection || activeSection === 'ADD_TNI') && !isAddTNIDisabled;
+    const isAddTniExpanded = activeSection === 'ADD_TNI' ? true : isFormOpen;
+
     return (
         <div className="space-y-10">
 
 
 
             {/* 1. Training History Table */}
-            <div className="space-y-3 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
-                <div
-                    className="flex justify-between items-center cursor-pointer select-none"
-                    onClick={() => setIsHistoryOpen(!isHistoryOpen)}
-                >
-                    <h3 className="text-base sm:text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
-                        <HiOutlineAcademicCap className="text-amber-600 shrink-0 text-lg sm:text-xl" />
-                        Training History
-                        {!isHistoryOpen && (
-                            <span className="ml-1 sm:ml-2 bg-amber-100 text-amber-800 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-bold">
-                                {trainingHistory.length}
-                            </span>
-                        )}
-                    </h3>
-                    <button className="p-1 rounded-full hover:bg-slate-100 text-slate-500 transition-colors">
-                        {isHistoryOpen ? <HiChevronUp size={20} /> : <HiChevronDown size={20} />}
-                    </button>
-                </div>
-                {isHistoryOpen && (
-                    <div className="pt-2 animate-in fade-in slide-in-from-top-2 duration-200">
-                        {trainingHistory.length === 0 ? (
-                            <div className="p-8 border border-slate-200 rounded-3xl text-center text-xs text-slate-500 bg-slate-50 shadow-sm font-medium">
-                                No training history records found.
-                            </div>
-                        ) : (
-                            <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
-                                <table className="w-full text-xs text-left border-collapse">
-                                    <thead>
-                                        <tr className="bg-slate-50 border-b border-slate-200">
-                                            <th className="px-2 sm:px-3 py-2 sm:py-3 font-bold text-slate-400 uppercase tracking-wider border-r border-slate-200 text-center w-8 sm:w-10 whitespace-nowrap">No.</th>
-                                            <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Program Course</th>
-                                            <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Category</th>
-                                            <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Schedule Details</th>
-                                            <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Duration</th>
-                                            <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Training Region</th>
-                                            <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider text-center whitespace-nowrap">Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-200">
-                                        {trainingHistory.map((record: any, idx: number) => (
-                                            <tr key={record.id} className="hover:bg-slate-50/50 transition-colors">
-                                                <td className="px-2 sm:px-3 py-1.5 sm:py-3 border-r border-slate-200 text-center text-slate-400 font-bold whitespace-nowrap">{idx + 1}</td>
-                                                <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-bold text-slate-900 min-w-[150px]">
-                                                    {record.altProgramName || record.programName}
-                                                    {record.subjectCode && (
-                                                        <span className="block text-[10px] sm:text-xs text-slate-500 font-medium mt-0.5">Code: {record.subjectCode}</span>
-                                                    )}
-                                                </td>
-                                                <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-bold text-slate-500 uppercase whitespace-nowrap">{record.progCategory || '-'}</td>
-                                                <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-semibold text-slate-700 whitespace-nowrap">
-                                                    {new Date(record.startDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
-                                                    {record.endDate && new Date(record.startDate).getTime() !== new Date(record.endDate).getTime() && (
-                                                        <span className="text-slate-400 font-medium"> to {new Date(record.endDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-                                                    )}
-                                                </td>
-                                                <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 text-slate-600 font-medium whitespace-nowrap">{record.trainingDays ? `${record.trainingDays} Days` : '-'}</td>
-                                                <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 text-slate-700 font-medium whitespace-nowrap">{record.location || record.region || '-'}</td>
-                                                <td className="px-3 sm:px-4 py-1.5 sm:py-3 text-center whitespace-nowrap">
-                                                    <span className="inline-flex px-2 sm:px-3 py-0.5 sm:py-1 rounded-xl text-[9px] sm:text-[10px] font-bold bg-blue-50 text-blue-600 border border-blue-100">
-                                                        Completed
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            {/* 2. Active Nominations Table */}
-            <div className="space-y-3 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
-                <div
-                    className="flex justify-between items-center cursor-pointer select-none pb-2"
-                    onClick={() => setIsActiveTNIOpen(!isActiveTNIOpen)}
-                >
-                    <h3 className="text-base sm:text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
-                        <HiOutlineClipboardDocumentList className="text-blue-600 shrink-0 text-lg sm:text-xl" />
-                        Active Training Needs
-                        {!isActiveTNIOpen && (
-                            <span className="ml-1 sm:ml-2 bg-blue-100 text-blue-800 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-bold">
-                                {activeNominations.length}
-                            </span>
-                        )}
-                    </h3>
-                    <button className="p-1 rounded-full hover:bg-slate-100 text-slate-500 transition-colors">
-                        {isActiveTNIOpen ? <HiChevronUp size={20} /> : <HiChevronDown size={20} />}
-                    </button>
-                </div>
-
-                {isActiveTNIOpen && (
-                    <div className="pt-2 animate-in fade-in slide-in-from-top-2 duration-200">
-                        {activeNominations.length === 0 ? (
-                            <div className="p-8 border border-slate-200 rounded-3xl text-center text-xs text-slate-500 bg-slate-50 shadow-sm font-medium">
-                                No active training needs found.
-                            </div>
-                        ) : (
-                            <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
-                                <table className="w-full text-xs text-left border-collapse">
-                                    <thead>
-                                        <tr className="bg-slate-50 border-b border-slate-200">
-                                            <th className="px-2 sm:px-3 py-2 sm:py-3 font-bold text-slate-400 uppercase tracking-wider border-r border-slate-200 text-center w-8 sm:w-10 whitespace-nowrap">No.</th>
-                                            <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Program Course</th>
-                                            <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Category</th>
-                                            <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Justification</th>
-                                            <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">TNI Approval by Manager</th>
-                                            <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Program Status</th>
-                                            <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap">Submitted</th>
-                                            {isTrainerView && <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider text-center whitespace-nowrap">Mark as Inactive</th>}
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-200">
-                                        {activeNominations.map((nom: any, idx: number) => (
-                                            <tr key={nom.id} className="hover:bg-slate-50/50 transition-colors">
-                                                <td className="px-2 sm:px-3 py-1.5 sm:py-3 border-r border-slate-200 text-center text-slate-400 font-bold whitespace-nowrap">{idx + 1}</td>
-                                                <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-bold text-slate-900 min-w-[150px]">{nom.program?.name || 'Unknown Program'}</td>
-                                                <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-bold text-slate-500 uppercase whitespace-nowrap">{nom.program?.category || '-'}</td>
-                                                <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 text-slate-600 font-medium italic min-w-[200px] max-w-xs sm:max-w-md" title={nom.justification}>
-                                                    <div className="line-clamp-2">{nom.justification || '-'}</div>
-                                                </td>
-                                                <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 whitespace-nowrap">
-                                                    {(() => {
-                                                        const isRejected = nom.managerApprovalStatus === 'Rejected' || nom.status === 'Rejected';
-                                                        const label = isRejected ? 'Rejected' : (nom.managerApprovalStatus === 'Approved' ? 'Approved' : 'Pending');
-                                                        const badgeClass = isRejected ? 'text-rose-600 bg-rose-50 border border-rose-100 rounded-xl' : (label === 'Pending' ? 'text-amber-600 bg-amber-50 border border-amber-100 rounded-xl' : 'text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-xl');
-                                                        return (
-                                                            <div className="flex flex-col gap-0.5">
-                                                                <span className={`inline-flex px-2 sm:px-3 py-0.5 sm:py-1 font-bold w-fit text-[9px] sm:text-[10px] ${badgeClass}`}>
-                                                                    {label}
-                                                                </span>
-                                                                {isRejected && nom.managerRejectionReason && (
-                                                                    <span className="text-[9px] text-rose-500 font-bold max-w-[150px] truncate block" title={nom.managerRejectionReason}>
-                                                                        Reason: {nom.managerRejectionReason}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        );
-                                                    })()}
-                                                </td>
-                                                <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 whitespace-nowrap">
-                                                    <div className="flex flex-col gap-0.5">
-                                                        <span className={`inline-flex px-2 sm:px-3 py-0.5 sm:py-1 font-bold w-fit text-[9px] sm:text-[10px] ${getStatusClass(nom)}`}>
-                                                            {getStatusText(nom)}
-                                                        </span>
-                                                        {getStatusText(nom) === 'Scheduled' && (nom.batch?.trainingSession?.startDate || nom.batch?.proposedStartDate) && (
-                                                            <span className="text-[9px] text-slate-500 font-medium block mt-1">
-                                                                On: {new Date(nom.batch.trainingSession?.startDate || nom.batch.proposedStartDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                                <td className="px-3 sm:px-4 py-1.5 sm:py-3 text-slate-400 font-semibold whitespace-nowrap">
-                                                    {new Date(nom.createdAt).toLocaleDateString(undefined, {
-                                                        month: 'short', day: 'numeric', year: 'numeric'
-                                                    })}
-                                                </td>
-                                                {isTrainerView && (
-                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 text-center whitespace-nowrap">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleMarkInactive(nom.id)}
-                                                            disabled={isPending}
-                                                            className="text-rose-500 hover:bg-rose-50 p-1.5 rounded-lg transition-colors disabled:opacity-50"
-                                                            title="Mark as Inactive"
-                                                        >
-                                                            <HiOutlineXMark size={16} />
-                                                        </button>
-                                                    </td>
-                                                )}
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            {/* 4. Add Training Need (Nomination Form) */}
-            {!isAddTNIDisabled && (
+            {showHistory && (
                 <div className="space-y-3 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
                     <div
                         className="flex justify-between items-center cursor-pointer select-none"
-                        onClick={() => setIsFormOpen(!isFormOpen)}
+                        onClick={() => setIsHistoryOpen(!isHistoryOpen)}
+                    >
+                        <h3 className="text-base sm:text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
+                            <HiOutlineAcademicCap className="text-amber-600 shrink-0 text-lg sm:text-xl" />
+                            Training History
+                            {!isHistoryOpen && (
+                                <span className="ml-1 sm:ml-2 bg-amber-100 text-amber-800 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-bold">
+                                    {trainingHistory.length}
+                                </span>
+                            )}
+                        </h3>
+                        <button className="p-1 rounded-full hover:bg-slate-100 text-slate-500 transition-colors">
+                            {isHistoryOpen ? <HiChevronUp size={20} /> : <HiChevronDown size={20} />}
+                        </button>
+                    </div>
+                    {isHistoryOpen && (
+                        <div className="pt-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                            {trainingHistory.length === 0 ? (
+                                <div className="p-8 border border-slate-200 rounded-3xl text-center text-xs text-slate-500 bg-slate-50 shadow-sm font-medium">
+                                    No training history records found.
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
+                                    <table className="w-full text-xs text-left border-collapse">
+                                        <thead>
+                                            <tr className="bg-slate-50 border-b border-slate-200">
+                                                <th className="px-2 sm:px-3 py-2 sm:py-3 font-bold text-slate-400 uppercase tracking-wider border-r border-slate-200 text-center w-8 sm:w-10 whitespace-nowrap">No.</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Program Course</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Category</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Schedule Details</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Duration</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Training Region</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider text-center whitespace-nowrap">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-200">
+                                            {trainingHistory.map((record: any, idx: number) => (
+                                                <tr key={record.id} className="hover:bg-slate-50/50 transition-colors">
+                                                    <td className="px-2 sm:px-3 py-1.5 sm:py-3 border-r border-slate-200 text-center text-slate-400 font-bold whitespace-nowrap">{idx + 1}</td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-bold text-slate-900 min-w-[150px]">
+                                                        {record.altProgramName || record.programName}
+                                                        {record.subjectCode && (
+                                                            <span className="block text-[10px] sm:text-xs text-slate-500 font-medium mt-0.5">Code: {record.subjectCode}</span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-bold text-slate-500 uppercase whitespace-nowrap">{record.progCategory || '-'}</td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-semibold text-slate-700 whitespace-nowrap">
+                                                        {new Date(record.startDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                                        {record.endDate && new Date(record.startDate).getTime() !== new Date(record.endDate).getTime() && (
+                                                            <span className="text-slate-400 font-medium"> to {new Date(record.endDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 text-slate-600 font-medium whitespace-nowrap">{record.trainingDays ? `${record.trainingDays} Days` : '-'}</td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 text-slate-700 font-medium whitespace-nowrap">{record.location || record.region || '-'}</td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 text-center whitespace-nowrap">
+                                                        <span className="inline-flex px-2 sm:px-3 py-0.5 sm:py-1 rounded-xl text-[9px] sm:text-[10px] font-bold bg-blue-50 text-blue-600 border border-blue-100">
+                                                            Completed
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* 1b. Test Records Table */}
+            {showTests && (
+                <div className="space-y-3 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
+                    <div
+                        className="flex justify-between items-center cursor-pointer select-none"
+                        onClick={() => setIsTestsOpen(!isTestsOpen)}
+                    >
+                        <h3 className="text-base sm:text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
+                            <HiOutlineDocumentCheck className="text-emerald-600 shrink-0 text-lg sm:text-xl" />
+                            Test Records
+                            {!isTestsOpen && (
+                                <span className="ml-1 sm:ml-2 bg-emerald-100 text-emerald-800 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-bold">
+                                    {testRecords.length}
+                                </span>
+                            )}
+                        </h3>
+                        <button className="p-1 rounded-full hover:bg-slate-100 text-slate-500 transition-colors">
+                            {isTestsOpen ? <HiChevronUp size={20} /> : <HiChevronDown size={20} />}
+                        </button>
+                    </div>
+                    {isTestsOpen && (
+                        <div className="pt-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                            {testRecords.length === 0 ? (
+                                <div className="p-8 border border-slate-200 rounded-3xl text-center text-xs text-slate-500 bg-slate-50 shadow-sm font-medium">
+                                    No test records found.
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
+                                    <table className="w-full text-xs text-left border-collapse">
+                                        <thead>
+                                            <tr className="bg-slate-50 border-b border-slate-200">
+                                                <th className="px-2 sm:px-3 py-2 sm:py-3 font-bold text-slate-400 uppercase tracking-wider border-r border-slate-200 text-center w-8 sm:w-10 whitespace-nowrap">No.</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Subject / Test</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Test Date</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Marks</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Mode / Facilitator</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider text-center whitespace-nowrap">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-200">
+                                            {testRecords.map((rec: any, idx: number) => (
+                                                <tr key={rec.id} className="hover:bg-slate-50/50 transition-colors">
+                                                    <td className="px-2 sm:px-3 py-1.5 sm:py-3 border-r border-slate-200 text-center text-slate-400 font-bold whitespace-nowrap">{idx + 1}</td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-bold text-slate-900 min-w-[160px]">
+                                                        {rec.altSubjectName || rec.subjectName || 'Assessment'}
+                                                        {rec.subjectId && (
+                                                            <span className="block text-[10px] sm:text-xs text-slate-500 font-medium mt-0.5">Code: {rec.subjectId}</span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-semibold text-slate-700 whitespace-nowrap">
+                                                        {rec.testDate ? new Date(rec.testDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : (rec.month && rec.year ? `${rec.month} ${rec.year}` : '-')}
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-bold text-slate-800 whitespace-nowrap">
+                                                        {rec.obtainedMarks != null || rec.maxMarks != null
+                                                            ? `${rec.obtainedMarks ?? '-'} / ${rec.maxMarks ?? '-'}`
+                                                            : '-'}
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 text-slate-600 font-medium whitespace-nowrap">
+                                                        {[rec.trainingMode, rec.facilitator].filter(Boolean).join(' • ') || '-'}
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 text-center whitespace-nowrap">
+                                                        {rec.qualified === true ? (
+                                                            <span className="inline-flex px-2 sm:px-3 py-0.5 sm:py-1 rounded-xl text-[9px] sm:text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                                Qualified
+                                                            </span>
+                                                        ) : rec.qualified === false ? (
+                                                            <span className="inline-flex px-2 sm:px-3 py-0.5 sm:py-1 rounded-xl text-[9px] sm:text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                                                Not Qualified
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex px-2 sm:px-3 py-0.5 sm:py-1 rounded-xl text-[9px] sm:text-[10px] font-bold bg-slate-50 text-slate-600 border border-slate-200">
+                                                                Recorded
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* 1c. LMS Records Table */}
+            {showLms && (
+                <div className="space-y-3 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
+                    <div
+                        className="flex justify-between items-center cursor-pointer select-none"
+                        onClick={() => setIsLmsOpen(!isLmsOpen)}
+                    >
+                        <h3 className="text-base sm:text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
+                            <HiOutlineComputerDesktop className="text-indigo-600 shrink-0 text-lg sm:text-xl" />
+                            LMS Records
+                            {!isLmsOpen && (
+                                <span className="ml-1 sm:ml-2 bg-indigo-100 text-indigo-800 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-bold">
+                                    {lmsRecords.length}
+                                </span>
+                            )}
+                        </h3>
+                        <button className="p-1 rounded-full hover:bg-slate-100 text-slate-500 transition-colors">
+                            {isLmsOpen ? <HiChevronUp size={20} /> : <HiChevronDown size={20} />}
+                        </button>
+                    </div>
+                    {isLmsOpen && (
+                        <div className="pt-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                            {lmsRecords.length === 0 ? (
+                                <div className="p-8 border border-slate-200 rounded-3xl text-center text-xs text-slate-500 bg-slate-50 shadow-sm font-medium">
+                                    No LMS records found.
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
+                                    <table className="w-full text-xs text-left border-collapse">
+                                        <thead>
+                                            <tr className="bg-slate-50 border-b border-slate-200">
+                                                <th className="px-2 sm:px-3 py-2 sm:py-3 font-bold text-slate-400 uppercase tracking-wider border-r border-slate-200 text-center w-8 sm:w-10 whitespace-nowrap">No.</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">LMS Course</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Completion Date</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Marks</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Mode / Facilitator</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider text-center whitespace-nowrap">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-200">
+                                            {lmsRecords.map((rec: any, idx: number) => (
+                                                <tr key={rec.id} className="hover:bg-slate-50/50 transition-colors">
+                                                    <td className="px-2 sm:px-3 py-1.5 sm:py-3 border-r border-slate-200 text-center text-slate-400 font-bold whitespace-nowrap">{idx + 1}</td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-bold text-slate-900 min-w-[160px]">
+                                                        {rec.altCourseName || rec.courseName || 'LMS Course'}
+                                                        {rec.courseId && (
+                                                            <span className="block text-[10px] sm:text-xs text-slate-500 font-medium mt-0.5">Code: {rec.courseId}</span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-semibold text-slate-700 whitespace-nowrap">
+                                                        {rec.completionDate
+                                                            ? new Date(rec.completionDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                                                            : rec.enrollmentDate
+                                                                ? `Enrolled: ${new Date(rec.enrollmentDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`
+                                                                : (rec.month && rec.year ? `${rec.month} ${rec.year}` : '-')}
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-bold text-slate-800 whitespace-nowrap">
+                                                        {rec.obtainedMarks != null || rec.maxMarks != null
+                                                            ? `${rec.obtainedMarks ?? '-'} / ${rec.maxMarks ?? '-'}`
+                                                            : '-'}
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 text-slate-600 font-medium whitespace-nowrap">
+                                                        {[rec.trainingMode, rec.facilitator].filter(Boolean).join(' • ') || '-'}
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 text-center whitespace-nowrap">
+                                                        {(rec.qualified === true || (rec.qualified !== false && Boolean(rec.completionDate))) ? (
+                                                            <span className="inline-flex px-2 sm:px-3 py-0.5 sm:py-1 rounded-xl text-[9px] sm:text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                                Completed
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex px-2 sm:px-3 py-0.5 sm:py-1 rounded-xl text-[9px] sm:text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                                                Not Completed
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* 2. Active Nominations Table */}
+            {showTni && (
+                <div className="space-y-3 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
+                    <div
+                        className="flex justify-between items-center cursor-pointer select-none pb-2"
+                        onClick={() => setIsActiveTNIOpen(!isActiveTNIOpen)}
+                    >
+                        <h3 className="text-base sm:text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
+                            <HiOutlineClipboardDocumentList className="text-blue-600 shrink-0 text-lg sm:text-xl" />
+                            Active Training Needs
+                            {!isActiveTNIOpen && (
+                                <span className="ml-1 sm:ml-2 bg-blue-100 text-blue-800 text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-bold">
+                                    {activeNominations.length}
+                                </span>
+                            )}
+                        </h3>
+                        <button className="p-1 rounded-full hover:bg-slate-100 text-slate-500 transition-colors">
+                            {isActiveTNIOpen ? <HiChevronUp size={20} /> : <HiChevronDown size={20} />}
+                        </button>
+                    </div>
+
+                    {isActiveTNIOpen && (
+                        <div className="pt-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                            {activeNominations.length === 0 ? (
+                                <div className="p-8 border border-slate-200 rounded-3xl text-center text-xs text-slate-500 bg-slate-50 shadow-sm font-medium">
+                                    No active training needs found.
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
+                                    <table className="w-full text-xs text-left border-collapse">
+                                        <thead>
+                                            <tr className="bg-slate-50 border-b border-slate-200">
+                                                <th className="px-2 sm:px-3 py-2 sm:py-3 font-bold text-slate-400 uppercase tracking-wider border-r border-slate-200 text-center w-8 sm:w-10 whitespace-nowrap">No.</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Program Course</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Category</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Justification</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">TNI Approval by Manager</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider border-r border-slate-200 whitespace-nowrap">Program Status</th>
+                                                <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap">Submitted</th>
+                                                {isTrainerView && <th className="px-3 sm:px-4 py-2 sm:py-3 font-bold text-slate-500 uppercase tracking-wider text-center whitespace-nowrap">Mark as Inactive</th>}
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-200">
+                                            {activeNominations.map((nom: any, idx: number) => (
+                                                <tr key={nom.id} className="hover:bg-slate-50/50 transition-colors">
+                                                    <td className="px-2 sm:px-3 py-1.5 sm:py-3 border-r border-slate-200 text-center text-slate-400 font-bold whitespace-nowrap">{idx + 1}</td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-bold text-slate-900 min-w-[150px]">{nom.program?.name || 'Unknown Program'}</td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 font-bold text-slate-500 uppercase whitespace-nowrap">{nom.program?.category || '-'}</td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 text-slate-600 font-medium italic min-w-[200px] max-w-xs sm:max-w-md" title={nom.justification}>
+                                                        <div className="line-clamp-2">{nom.justification || '-'}</div>
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 whitespace-nowrap">
+                                                        {(() => {
+                                                            const isRejected = nom.managerApprovalStatus === 'Rejected' || nom.status === 'Rejected';
+                                                            const label = isRejected ? 'Rejected' : (nom.managerApprovalStatus === 'Approved' ? 'Approved' : 'Pending');
+                                                            const badgeClass = isRejected ? 'text-rose-600 bg-rose-50 border border-rose-100 rounded-xl' : (label === 'Pending' ? 'text-amber-600 bg-amber-50 border border-amber-100 rounded-xl' : 'text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-xl');
+                                                            return (
+                                                                <div className="flex flex-col gap-0.5">
+                                                                    <span className={`inline-flex px-2 sm:px-3 py-0.5 sm:py-1 font-bold w-fit text-[9px] sm:text-[10px] ${badgeClass}`}>
+                                                                        {label}
+                                                                    </span>
+                                                                    {isRejected && nom.managerRejectionReason && (
+                                                                        <span className="text-[9px] text-rose-500 font-bold max-w-[150px] truncate block" title={nom.managerRejectionReason}>
+                                                                            Reason: {nom.managerRejectionReason}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                            );
+                                                        })()}
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 border-r border-slate-200 whitespace-nowrap">
+                                                        <div className="flex flex-col gap-0.5">
+                                                            <span className={`inline-flex px-2 sm:px-3 py-0.5 sm:py-1 font-bold w-fit text-[9px] sm:text-[10px] ${getStatusClass(nom)}`}>
+                                                                {getStatusText(nom)}
+                                                            </span>
+                                                            {getStatusText(nom) === 'Scheduled' && (nom.batch?.trainingSession?.startDate || nom.batch?.proposedStartDate) && (
+                                                                <span className="text-[9px] text-slate-500 font-medium block mt-1">
+                                                                    On: {new Date(nom.batch.trainingSession?.startDate || nom.batch.proposedStartDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-3 sm:px-4 py-1.5 sm:py-3 text-slate-400 font-semibold whitespace-nowrap">
+                                                        {new Date(nom.createdAt).toLocaleDateString(undefined, {
+                                                            month: 'short', day: 'numeric', year: 'numeric'
+                                                        })}
+                                                    </td>
+                                                    {isTrainerView && (
+                                                        <td className="px-3 sm:px-4 py-1.5 sm:py-3 text-center whitespace-nowrap">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleMarkInactive(nom.id)}
+                                                                disabled={isPending}
+                                                                className="text-rose-500 hover:bg-rose-50 p-1.5 rounded-lg transition-colors disabled:opacity-50"
+                                                                title="Mark as Inactive"
+                                                            >
+                                                                <HiOutlineXMark size={16} />
+                                                            </button>
+                                                        </td>
+                                                    )}
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* 4. Add Training Need (Nomination Form) */}
+            {showAddTni && (
+                <div className="space-y-3 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
+                    <div
+                        className="flex justify-between items-center cursor-pointer select-none"
+                        onClick={() => activeSection !== 'ADD_TNI' && setIsFormOpen(!isFormOpen)}
                     >
                         <h3 className="text-base sm:text-lg font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
                             <HiOutlinePlus className="text-blue-600 shrink-0 text-lg sm:text-xl" />
                             Add Training Need
                         </h3>
-                        <button className="p-1 rounded-full hover:bg-slate-100 text-slate-500 transition-colors">
-                            {isFormOpen ? <HiChevronUp size={20} /> : <HiChevronDown size={20} />}
-                        </button>
+                        {activeSection !== 'ADD_TNI' && (
+                            <button className="p-1 rounded-full hover:bg-slate-100 text-slate-500 transition-colors">
+                                {isFormOpen ? <HiChevronUp size={20} /> : <HiChevronDown size={20} />}
+                            </button>
+                        )}
                     </div>
 
-                    {isFormOpen && (
+                    {isAddTniExpanded && (
                         <div className="pt-2 animate-in fade-in slide-in-from-top-2 duration-200">
                             <div className="p-6 border border-slate-200 bg-slate-50/50 rounded-2xl flex flex-col gap-4">
                                 <div className="border-b border-slate-200 pb-3">
                                     <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wide">Submit Training Need</h4>
                                     <p className="text-xs text-slate-500 font-medium">Select relevant courses and provide justification details below</p>
-                                    <p className="text-xs text-red-500 font-medium">Note: Please check the above tables before submitting your training need. You may have already been enrolled in a program that covers your requirement.</p>
+                                    <p className="text-xs text-red-500 font-medium">Note: Please check Training History,Active TNI,Tests and LMS Records before submitting your training need. You may have already been enrolled in a program that covers your requirement.</p>
                                 </div>
 
                                 <form action={async (formData) => {

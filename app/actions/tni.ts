@@ -49,6 +49,12 @@ export const getEmployeeProfile = async (empId: string) => {
                     },
                     systemTrainingHistory: {
                         orderBy: { startDate: 'desc' }
+                    },
+                    testRecords: {
+                        orderBy: { testDate: 'desc' }
+                    },
+                    lmsRecords: {
+                        orderBy: { completionDate: 'desc' }
                     }
                 }
             });
