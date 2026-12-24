@@ -4,6 +4,11 @@ import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+    ORGANIZATION_OPTIONS,
+    EMPLOYEE_GROUP_OPTIONS,
+    ON_ROLL_CONTRACT_OPTIONS,
+} from '@/lib/employee-options';
+import {
     HiOutlineArrowLeft,
     HiOutlineUserPlus,
     HiOutlineCheckCircle,
@@ -1104,13 +1109,8 @@ function ReviewModal({
                                     name="organization"
                                     value={selectedOrganization}
                                     options={[
-                                        { label: 'LMEL', value: 'LMEL' },
-                                        { label: 'TSMPL', value: 'TSMPL' },
-                                        { label: 'MTLL', value: 'MTLL' },
-                                        { label: 'TEIPL', value: 'TEIPL' },
-                                        { label: 'LICL', value: 'LICL' },
-                                        { label: 'TLSPL', value: 'TLSPL' },
-                                        ...(selectedOrganization && !['LMEL', 'TSMPL', 'MTLL', 'TEIPL', 'LICL', 'TLSPL'].includes(selectedOrganization) ? [{ label: selectedOrganization, value: selectedOrganization }] : [])
+                                        ...ORGANIZATION_OPTIONS,
+                                        ...(selectedOrganization && !ORGANIZATION_OPTIONS.some((o) => o.value === selectedOrganization) ? [{ label: selectedOrganization, value: selectedOrganization }] : [])
                                     ]}
                                     onChange={setSelectedOrganization}
                                     placeholder="Select Organization"
@@ -1135,11 +1135,7 @@ function ReviewModal({
                                 <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Employee Group (M/NM/W) *</label>
                                 <SearchableSelect
                                     name="employeeGrouupMNmw"
-                                    options={[
-                                        { label: 'Manager', value: 'Manager' },
-                                        { label: 'Non Manager', value: 'Non Manager' },
-                                        { label: 'Workman', value: 'Workman' }
-                                    ]}
+                                    options={EMPLOYEE_GROUP_OPTIONS}
                                     value={selectedEmployeeGroupMNmw}
                                     onChange={setSelectedEmployeeGroupMNmw}
                                     placeholder="Select Employee Group"
@@ -1151,10 +1147,7 @@ function ReviewModal({
                                 <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">On Roll / Contract *</label>
                                 <SearchableSelect
                                     name="onRollContract"
-                                    options={[
-                                        { label: 'On-Roll', value: 'On-Roll' },
-                                        { label: 'Contract', value: 'Contract' }
-                                    ]}
+                                    options={ON_ROLL_CONTRACT_OPTIONS}
                                     value={selectedOnRollContract}
                                     onChange={setSelectedOnRollContract}
                                     placeholder="Select On Roll / Contract"

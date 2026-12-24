@@ -3,6 +3,11 @@
 import { useState, useEffect } from 'react';
 import { patchEmployeeProfile, getDesignations, getSections, getLocations } from '@/app/actions/master-data';
 import { HiOutlineCheckCircle, HiOutlineExclamationCircle, HiXMark } from 'react-icons/hi2';
+import {
+    GRADE_OPTIONS,
+    EMPLOYEE_GROUP_OPTIONS,
+    DEPARTMENT_GROUP_OPTIONS,
+} from '@/lib/employee-options';
 
 interface FinalizeAttendanceModalProps {
     isOpen: boolean;
@@ -336,11 +341,9 @@ export default function FinalizeAttendanceModal({
                                 className={`w-full text-sm p-2.5 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none ${errors.grade ? 'border-red-400 bg-red-50' : 'border-slate-200'}`}
                             >
                                 <option value="">Select Grade...</option>
-                                <option value="EXECUTIVE">Executive</option>
-                                <option value="WORKMAN">Workman</option>
-                                <option value="APPRENTICE">Apprentice</option>
-                                <option value="TRAINEE">Trainee</option>
-                                <option value="LOCAL">Local</option>
+                                {GRADE_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                ))}
                             </select>
                         </div>
 
@@ -352,9 +355,9 @@ export default function FinalizeAttendanceModal({
                                 className={`w-full text-sm p-2.5 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none ${errors.employeeGrouupMNmw ? 'border-red-400 bg-red-50' : 'border-slate-200'}`}
                             >
                                 <option value="">Select M/NM/W...</option>
-                                <option value="Manager">Manager</option>
-                                <option value="Non Manager">Non Manager</option>
-                                <option value="Workman">Workman</option>
+                                {EMPLOYEE_GROUP_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                ))}
                             </select>
                         </div>
 
@@ -366,16 +369,9 @@ export default function FinalizeAttendanceModal({
                                 className={`w-full text-sm p-2.5 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none ${errors.departmentGroup ? 'border-red-400 bg-red-50' : 'border-slate-200'}`}
                             >
                                 <option value="">Select Department Group...</option>
-                                <option value="AC ELECTRICAL">AC ELECTRICAL</option>
-                                <option value="HEMM">HEMM</option>
-                                <option value="HEMM LS">HEMM LS</option>
-                                <option value="HEMM AUTOELECTRICAL">HEMM AUTOELECTRICAL</option>
-                                <option value="STORES AND PROCUREMENT">STORES AND PROCUREMENT</option>
-                                <option value="OPERATORS">OPERATORS</option>
-                                <option value="HR/ADMIN/FINANCE">HR/ADMIN/FINANCE</option>
-                                <option value="OTHERS/UNDEFINED">OTHERS/UNDEFINED</option>
-                                <option value="CRUSHER & SCREENING">CRUSHER & SCREENING</option>
-                                <option value="MINING">MINING</option>
+                                {DEPARTMENT_GROUP_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                ))}
                             </select>
                         </div>
 

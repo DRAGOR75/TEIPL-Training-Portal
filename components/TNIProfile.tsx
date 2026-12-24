@@ -2,6 +2,15 @@
 import { useState, useEffect } from 'react';
 import { updateEmployeeProfile, getManagerDetails } from '@/app/actions/tni';
 import {
+    GENDER_OPTIONS,
+    GRADE_OPTIONS,
+    DEPARTMENT_GROUP_OPTIONS,
+    EMPLOYEE_STATUS_OPTIONS,
+    ORGANIZATION_OPTIONS,
+    EMPLOYEE_GROUP_OPTIONS,
+    ON_ROLL_CONTRACT_OPTIONS,
+} from '@/lib/employee-options';
+import {
     HiOutlinePencil,
     HiOutlineCheck,
     HiOutlineXMark,
@@ -110,7 +119,13 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
         highestQualification: employee.highestQualification || '',
         department: employee.department || '',
         aadharNumber: employee.aadharNumber || '',
-        employeeGrouupMNmw: employee.employeeGrouupMNmw || '',
+        employeeGrouupMNmw: (() => {
+            const val = (employee.employeeGrouupMNmw || '').trim().toUpperCase();
+            if (val === 'MANAGER') return 'Manager';
+            if (val === 'NON MANAGER' || val === 'NON-MANAGER') return 'Non Manager';
+            if (val === 'WORKMAN') return 'Workman';
+            return employee.employeeGrouupMNmw || '';
+        })(),
         onRollContract: employee.onRollContract || ''
     });
 
@@ -293,11 +308,7 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
                     <div className="space-y-1">
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Gender *</label>
                         <SearchableSelect
-                            options={[
-                                { label: 'Male', value: 'MALE' },
-                                { label: 'Female', value: 'FEMALE' },
-                                { label: 'Other', value: 'OTHER' }
-                            ]}
+                            options={GENDER_OPTIONS}
                             value={formData.gender}
                             onChange={(val) => setFormData({ ...formData, gender: val })}
                             placeholder="Select Gender"
@@ -329,13 +340,7 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
                     <div className="space-y-1">
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Grade  *</label>
                         <SearchableSelect
-                            options={[
-                                { label: 'EXECUTIVE', value: 'EXECUTIVE' },
-                                { label: 'WORKMAN', value: 'WORKMAN' },
-                                { label: 'APPRENTICE', value: 'APPRENTICE' },
-                                { label: 'TRAINEE', value: 'TRAINEE' },
-                                { label: 'LOCAL', value: 'LOCAL' }
-                            ]}
+                            options={GRADE_OPTIONS}
                             value={formData.grade}
                             onChange={(val) => setFormData({ ...formData, grade: val })}
                             placeholder="Select Grade"
@@ -387,18 +392,7 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
                     <div className="space-y-1">
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Department Group *</label>
                         <SearchableSelect
-                            options={[
-                                { label: 'AC ELECTRICAL', value: 'AC ELECTRICAL' },
-                                { label: 'HEMM', value: 'HEMM' },
-                                { label: 'HEMM LS', value: 'HEMM LS' },
-                                { label: 'HEMM AUTOELECTRICAL', value: 'HEMM AUTOELECTRICAL' },
-                                { label: 'STORES AND PROCUREMENT', value: 'STORES AND PROCUREMENT' },
-                                { label: 'OPERATORS', value: 'OPERATORS' },
-                                { label: 'HR/ADMIN/FINANCE', value: 'HR/ADMIN/FINANCE' },
-                                { label: 'OTHERS/UNDEFINED', value: 'OTHERS/UNDEFINED' },
-                                { label: 'CRUSHER & SRCEENING', value: 'CRUSHER & SRCEENING' },
-                                { label: 'MINING', value: 'MINING' }
-                            ]}
+                            options={DEPARTMENT_GROUP_OPTIONS}
                             value={formData.departmentGroup}
                             onChange={(val) => setFormData({ ...formData, departmentGroup: val })}
                             placeholder="Select Dept Group"
@@ -409,10 +403,7 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
                     <div className="space-y-1">
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Employment Status</label>
                         <SearchableSelect
-                            options={[
-                                { label: 'Active', value: 'Active' },
-                                { label: 'Inactive', value: 'Inactive' }
-                            ]}
+                            options={EMPLOYEE_STATUS_OPTIONS}
                             value={formData.status}
                             onChange={(val) => setFormData({ ...formData, status: val })}
                             placeholder="Select Status"
@@ -458,13 +449,10 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
                                 }}
                             >
                                 <option value="">Select Organization</option>
-                                <option value="LMEL">LMEL</option>
-                                <option value="TSMPL">TSMPL</option>
-                                <option value="MTLL">MTLL</option>
-                                <option value="TEIPL">TEIPL</option>
-                                <option value="LICL">LICL</option>
-                                <option value="TLSPL">TLSPL</option>
-                                {formData.organization && !['LMEL', 'TSMPL', 'MTLL', 'TEIPL', 'LICL', 'TLSPL', 'OTHER_CUSTOM'].includes(formData.organization) && (
+                                {ORGANIZATION_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                ))}
+                                {formData.organization && !ORGANIZATION_OPTIONS.some((o) => o.value === formData.organization) && formData.organization !== 'OTHER_CUSTOM' && (
                                     <option value={formData.organization}>{formData.organization}</option>
                                 )}
                                 <option value="OTHER_CUSTOM">Other (Type Custom)</option>
@@ -521,11 +509,7 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
                     <div className="space-y-1">
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Emp Group M/NM/W *</label>
                         <SearchableSelect
-                            options={[
-                                { label: 'MANAGER', value: 'MANAGER' },
-                                { label: 'NON MANAGER', value: 'NON MANAGER' },
-                                { label: 'WORKMAN', value: 'WORKMAN' }
-                            ]}
+                            options={EMPLOYEE_GROUP_OPTIONS}
                             value={formData.employeeGrouupMNmw}
                             onChange={(val) => setFormData({ ...formData, employeeGrouupMNmw: val })}
                             placeholder="Select Group"
@@ -536,10 +520,7 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
                     <div className="space-y-1">
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">On Roll / Contract *</label>
                         <SearchableSelect
-                            options={[
-                                { label: 'On-Roll', value: 'On-Roll' },
-                                { label: 'Contract', value: 'Contract' }
-                            ]}
+                            options={ON_ROLL_CONTRACT_OPTIONS}
                             value={formData.onRollContract}
                             onChange={(val) => setFormData({ ...formData, onRollContract: val })}
                             placeholder="Select Type"

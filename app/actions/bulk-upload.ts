@@ -4,6 +4,10 @@ import { db } from '@/lib/prisma';
 import { Grade, Gender, TrainingCategory } from '@prisma/client';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { auth } from '@/auth';
+import {
+    normalizeEmployeeGroup,
+    normalizeOnRollContract,
+} from '@/lib/employee-normalization';
 
 // Helper to parse dates robustly (handles MM/DD/YYYY and DD/MM/YYYY)
 function parseFlexibleDate(dateStr: string): Date | null {
@@ -201,8 +205,8 @@ export async function processEmployeeUpload(rowData: EmployeeImportRow[]) {
                 department: row['Department']?.toString().substring(0, 100) || null,
                 departmentGroup: row['Department Group']?.toString().substring(0, 100) || null,
                 aadharNumber: row['Aadhar Number']?.toString().substring(0, 50) || null,
-                employeeGrouupMNmw: (row['Employee Group M/NM/W'] || row['Employee Group (M/NM/W)'])?.toString().substring(0, 50) || null,
-                onRollContract: (row['On-Roll / Contract'] || row['On Roll/Contract'])?.toString().substring(0, 50) || null,
+                employeeGrouupMNmw: normalizeEmployeeGroup((row['Employee Group M/NM/W'] || row['Employee Group (M/NM/W)'])?.toString()) || null,
+                onRollContract: normalizeOnRollContract((row['On-Roll / Contract'] || row['On Roll/Contract'])?.toString()) || null,
                 status: (row['Employment Status'] || row['Status'])?.toString().substring(0, 50) || 'Active',
             };
 

@@ -5,6 +5,12 @@ import { auth } from '@/auth';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { Grade, Gender } from '@prisma/client';
 import { sendManagerSessionApprovalEmail, sendRegistrationRequestNotificationEmail } from '@/lib/email';
+import {
+    normalizeEmployeeGroup,
+    normalizeOnRollContract,
+    normalizeGender,
+    normalizeGrade,
+} from '@/lib/employee-normalization';
 
 export interface SubmitRegistrationRequestPayload {
     empId: string;
@@ -281,8 +287,8 @@ export async function approveRegistrationRequest(
         const finalName = adminOverrides?.name?.trim() || req.name;
         const finalEmail = adminOverrides?.email?.trim().toLowerCase() || req.email;
         const finalMobile = adminOverrides?.mobile?.trim() || req.mobile;
-        const finalGender = adminOverrides?.gender ? (adminOverrides.gender as Gender) : req.gender;
-        const finalGrade = adminOverrides?.grade || req.grade || Grade.EXECUTIVE;
+        const finalGender = normalizeGender(adminOverrides?.gender ?? req.gender);
+        const finalGrade = normalizeGrade(adminOverrides?.grade ?? req.grade) || Grade.EXECUTIVE;
         const finalStatus = adminOverrides?.status || 'Active';
         const finalAadhar = adminOverrides?.aadharNumber?.trim() || null;
         const finalDob = adminOverrides?.dob ? new Date(adminOverrides.dob) : null;
@@ -295,8 +301,8 @@ export async function approveRegistrationRequest(
         const finalRegion = adminOverrides?.region?.trim() || req.region;
         const finalProjectLocation = adminOverrides?.projectLocation?.trim() || req.projectLocation;
         const finalOrg = adminOverrides?.organization?.trim() || req.organization;
-        const finalEmpGroup = adminOverrides?.employeeGrouupMNmw?.trim() || req.employeeGrouupMNmw;
-        const finalOnRoll = adminOverrides?.onRollContract?.trim() || req.onRollContract;
+        const finalEmpGroup = normalizeEmployeeGroup(adminOverrides?.employeeGrouupMNmw?.trim() || req.employeeGrouupMNmw) || null;
+        const finalOnRoll = normalizeOnRollContract(adminOverrides?.onRollContract?.trim() || req.onRollContract) || null;
         const finalHighestQual = adminOverrides?.highestQualification?.trim() || req.highestQualification;
         const finalManagerId = adminOverrides?.managerId?.trim() || req.managerId;
         const finalManagerName = adminOverrides?.managerName?.trim() || req.managerName;

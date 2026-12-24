@@ -5,6 +5,12 @@ import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 import { Grade, TrainingCategory, Gender } from '@prisma/client';
 import { auth } from '@/auth';
 import { sanitizeInput } from '@/lib/security';
+import {
+    normalizeEmployeeGroup,
+    normalizeOnRollContract,
+    normalizeGender,
+    normalizeGrade,
+} from '@/lib/employee-normalization';
 
 // --- SECTIONS ---
 export async function createSection(formData: FormData) {
@@ -208,10 +214,10 @@ export async function createEmployee(formData: FormData) {
         const location = sanitizeInput(formData.get('location') as string);
         if (!location) throw new Error("Region is required");
 
-        const employeeGrouupMNmw = sanitizeInput(formData.get('employeeGrouupMNmw') as string);
+        const employeeGrouupMNmw = normalizeEmployeeGroup(sanitizeInput(formData.get('employeeGrouupMNmw') as string));
         if (!employeeGrouupMNmw) throw new Error("Employee Group (M/NM/W) is required");
 
-        const onRollContract = sanitizeInput(formData.get('onRollContract') as string);
+        const onRollContract = normalizeOnRollContract(sanitizeInput(formData.get('onRollContract') as string));
         if (!onRollContract) throw new Error("On Roll / Contract is required");
 
         await db.employee.create({
@@ -293,10 +299,10 @@ export async function updateEmployee(id: string, formData: FormData) {
         const location = sanitizeInput(formData.get('location') as string);
         if (!location) throw new Error("Region is required");
 
-        const employeeGrouupMNmw = sanitizeInput(formData.get('employeeGrouupMNmw') as string);
+        const employeeGrouupMNmw = normalizeEmployeeGroup(sanitizeInput(formData.get('employeeGrouupMNmw') as string));
         if (!employeeGrouupMNmw) throw new Error("Employee Group (M/NM/W) is required");
 
-        const onRollContract = sanitizeInput(formData.get('onRollContract') as string);
+        const onRollContract = normalizeOnRollContract(sanitizeInput(formData.get('onRollContract') as string));
         if (!onRollContract) throw new Error("On Roll / Contract is required");
 
         await db.employee.update({
@@ -652,6 +658,18 @@ export async function patchEmployeeProfile(id: string, data: Partial<{
     if (!await auth()) return { error: 'Unauthorized' };
     try {
         const updateData: any = { ...data };
+        if (data.employeeGrouupMNmw !== undefined) {
+            updateData.employeeGrouupMNmw = normalizeEmployeeGroup(data.employeeGrouupMNmw) ?? null;
+        }
+        if (data.onRollContract !== undefined) {
+            updateData.onRollContract = normalizeOnRollContract(data.onRollContract) ?? null;
+        }
+        if (data.gender !== undefined) {
+            updateData.gender = normalizeGender(data.gender as string);
+        }
+        if (data.grade !== undefined) {
+            updateData.grade = normalizeGrade(data.grade as string) || data.grade;
+        }
         if (data.doj) updateData.doj = new Date(data.doj);
         if (data.dob) updateData.dob = new Date(data.dob);
 
