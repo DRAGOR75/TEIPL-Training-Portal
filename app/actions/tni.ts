@@ -36,37 +36,204 @@ export async function getManagerDetails(managerId: string) {
     return employee;
 }
 
+export async function searchEmployeesAction(query: string) {
+    const session = await auth();
+    if (!session || !['ADMIN', 'TRAINER'].includes(session.user?.role || '')) {
+        return [];
+    }
+
+    const q = query.trim();
+    if (!q) {
+        return await db.employee.findMany({
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                mobile: true
+            },
+            orderBy: { name: 'asc' },
+            take: 25
+        });
+    }
+
+    return await db.employee.findMany({
+        where: {
+            OR: [
+                { id: { contains: q, mode: 'insensitive' } },
+                { name: { contains: q, mode: 'insensitive' } },
+                { email: { contains: q, mode: 'insensitive' } },
+                { mobile: { contains: q, mode: 'insensitive' } }
+            ]
+        },
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            mobile: true
+        },
+        orderBy: { name: 'asc' },
+        take: 25
+    });
+}
+
+export async function getEmployeeSearchSummary(empId: string) {
+    if (!empId) return null;
+    return await db.employee.findUnique({
+        where: { id: empId },
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            mobile: true
+        }
+    });
+}
+
+const getCachedSections = unstable_cache(
+    async () => {
+        return await db.section.findMany({
+            select: { id: true, name: true },
+            orderBy: { name: 'asc' }
+        });
+    },
+    ['tni-sections-list'],
+    { revalidate: 3600, tags: ['sections'] }
+);
+
 // We need to wrap the cached function to pass the empId to the keyParts
 export const getEmployeeProfile = async (empId: string) => {
-    return unstable_cache(
+    const fetchEmployee = unstable_cache(
         async (id: string) => {
             const employee = await db.employee.findUnique({
                 where: { id },
-                include: {
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    grade: true,
+                    sectionName: true,
+                    location: true,
+                    mobile: true,
+                    designation: true,
+                    doj: true,
+                    dob: true,
+                    projectLocation: true,
+                    gender: true,
+                    managerId: true,
+                    managerName: true,
+                    managerEmail: true,
+                    managerMobile: true,
+                    status: true,
+                    departmentGroup: true,
+                    region: true,
+                    organization: true,
+                    highestQualification: true,
+                    department: true,
+                    aadharNumber: true,
+                    employeeGrouupMNmw: true,
+                    onRollContract: true,
                     nominations: {
                         where: {
                             createdAt: { gte: new Date(new Date().getFullYear(), 0, 1) },
                             status: { not: 'Inactive' }
                         },
-                        include: { program: true, batch: { include: { trainingSession: true } } }
+                        select: {
+                            id: true,
+                            status: true,
+                            justification: true,
+                            managerApprovalStatus: true,
+                            managerRejectionReason: true,
+                            createdAt: true,
+                            program: {
+                                select: {
+                                    id: true,
+                                    name: true,
+                                    category: true
+                                }
+                            },
+                            batch: {
+                                select: {
+                                    id: true,
+                                    proposedStartDate: true,
+                                    trainingSession: {
+                                        select: {
+                                            id: true,
+                                            startDate: true
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     },
                     trainingHistory: {
-                        orderBy: { startDate: 'desc' }
+                        orderBy: { startDate: 'desc' },
+                        select: {
+                            id: true,
+                            programName: true,
+                            altProgramName: true,
+                            subjectCode: true,
+                            progCategory: true,
+                            startDate: true,
+                            endDate: true,
+                            trainingDays: true,
+                            trainingHours: true,
+                            location: true,
+                            region: true,
+                            status: true
+                        }
                     },
                     systemTrainingHistory: {
-                        orderBy: { startDate: 'desc' }
+                        orderBy: { startDate: 'desc' },
+                        select: {
+                            id: true,
+                            programName: true,
+                            altProgramName: true,
+                            subjectCode: true,
+                            progCategory: true,
+                            startDate: true,
+                            endDate: true,
+                            trainingDays: true,
+                            trainingHours: true,
+                            location: true,
+                            status: true
+                        }
                     },
                     testRecords: {
-                        orderBy: { testDate: 'desc' }
+                        orderBy: { testDate: 'desc' },
+                        select: {
+                            id: true,
+                            subjectId: true,
+                            subjectName: true,
+                            altSubjectName: true,
+                            testDate: true,
+                            month: true,
+                            year: true,
+                            obtainedMarks: true,
+                            maxMarks: true,
+                            trainingMode: true,
+                            facilitator: true,
+                            qualified: true
+                        }
                     },
                     lmsRecords: {
-                        orderBy: { completionDate: 'desc' }
+                        orderBy: { completionDate: 'desc' },
+                        select: {
+                            id: true,
+                            courseId: true,
+                            courseName: true,
+                            altCourseName: true,
+                            completionDate: true,
+                            enrollmentDate: true,
+                            month: true,
+                            year: true,
+                            obtainedMarks: true,
+                            maxMarks: true,
+                            trainingMode: true,
+                            facilitator: true,
+                            qualified: true
+                        }
                     }
                 }
-            });
-
-            const sections = await db.section.findMany({
-                orderBy: { name: 'asc' }
             });
 
             const priority: Record<string, number> = { 'Approved': 1, 'Pending': 2, 'Rejected': 3 };
@@ -74,11 +241,18 @@ export const getEmployeeProfile = async (empId: string) => {
                 employee.nominations.sort((a, b) => (priority[a.status] || 99) - (priority[b.status] || 99));
             }
 
-            return { employee, sections };
+            return employee;
         },
         [`employee-profile-${empId}`],
-        { revalidate: 3600, tags: ['employee-profile', `employee-${empId}`, 'sections'] }
-    )(empId);
+        { revalidate: 3600, tags: ['employee-profile', `employee-${empId}`] }
+    );
+
+    const [employee, sections] = await Promise.all([
+        fetchEmployee(empId),
+        getCachedSections()
+    ]);
+
+    return { employee, sections };
 };
 
 export async function updateEmployeeProfile(empId: string, data: {

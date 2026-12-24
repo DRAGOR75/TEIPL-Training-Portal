@@ -60,7 +60,10 @@ export default async function TNIDashboardPage({ params }: { params: Promise<{ e
         );
     }
 
-    const { employee, sections } = await getEmployeeProfile(empId);
+    const [{ employee, sections }, isTniEnabledStr] = await Promise.all([
+        getEmployeeProfile(empId),
+        getSystemSetting('enable_employee_tni_add', 'true'),
+    ]);
 
     const currentEmployee = employee || {
         id: empId,
@@ -89,17 +92,23 @@ export default async function TNIDashboardPage({ params }: { params: Promise<{ e
     );
 
     const nominations = currentEmployee.nominations || [];
-
-    // Fetch System Setting for Add TNI feature
-    const isTniEnabledStr = await getSystemSetting('enable_employee_tni_add', 'true');
     const isAddTNIDisabled = isTniEnabledStr === 'false';
+
+    const {
+        nominations: _noms,
+        trainingHistory: _th,
+        systemTrainingHistory: _sth,
+        testRecords: _tr,
+        lmsRecords: _lr,
+        ...profileOnly
+    } = currentEmployee as any;
 
     return (
 
         <div className="min-h-screen bg-slate-50/50 pb-12 selection:bg-blue-600 selection:text-white">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10">
                 <UserDashboardRibbon
-                    employee={currentEmployee as any}
+                    employee={profileOnly}
                     sections={sections}
                     nominations={nominations}
                     programs={programs as any}
