@@ -53,6 +53,13 @@ export interface MonthlyBreakdownItem {
     feedbackGivenCount: number;
 }
 
+export interface SessionFilterOption {
+    id: string;
+    programName: string;
+    startDate: string;
+    endDate: string;
+}
+
 export interface FeedbackMonitoringData {
     periodLabel: string;
     periodStart: string;
@@ -73,6 +80,7 @@ export interface FeedbackMonitoringData {
     filterOptions: {
         sections: string[];
         locations: string[];
+        sessions: SessionFilterOption[];
     };
 }
 
@@ -83,6 +91,13 @@ async function requireAdminSession() {
         throw new Error('Unauthorized: Admin access required.');
     }
     return session;
+}
+
+function isDemoEmailAddress(email?: string | null, empId?: string | null): boolean {
+    const emailLower = (email || '').trim().toLowerCase();
+    if (!emailLower) return true;
+    if (empId && emailLower === `${empId.trim().toLowerCase()}@thriveni.com`) return true;
+    return /^\d+@thriveni\.com$/i.test(emailLower);
 }
 
 function getMonthBounds(startYM: string, endYM: string) {
@@ -102,6 +117,7 @@ function getMonthBounds(startYM: string, endYM: string) {
 export async function getFeedbackMonitoringData(params?: {
     startMonth?: string;
     endMonth?: string;
+    sessionId?: string;
 }): Promise<{ success: boolean; data?: FeedbackMonitoringData; error?: string }> {
     try {
         await requireAdminSession();
@@ -114,14 +130,38 @@ export async function getFeedbackMonitoringData(params?: {
         const startYM = params?.startMonth || defaultStartYM;
         const endYM = params?.endMonth || defaultEndYM;
         const { start, end, label: periodLabel } = getMonthBounds(startYM, endYM);
+        const selectedSessionId = params?.sessionId && params.sessionId !== 'ALL' ? params.sessionId : undefined;
 
-        // Fetch all non-cancelled sessions overlapping the period
-        const sessions = await db.trainingSession.findMany({
+        const completedSessions = await db.trainingSession.findMany({
             where: {
                 status: { not: 'Cancelled' },
-                startDate: { lte: end },
-                endDate: { gte: start },
+                OR: [
+                    { status: 'Completed' },
+                    { endDate: { lte: now } },
+                ],
             },
+            select: {
+                id: true,
+                programName: true,
+                altProgramName: true,
+                startDate: true,
+                endDate: true,
+            },
+            orderBy: { endDate: 'desc' },
+        });
+
+        // Fetch either the selected session or all non-cancelled sessions overlapping the period
+        const sessions = await db.trainingSession.findMany({
+            where: selectedSessionId
+                ? {
+                    id: selectedSessionId,
+                    status: { not: 'Cancelled' },
+                }
+                : {
+                    status: { not: 'Cancelled' },
+                    startDate: { lte: end },
+                    endDate: { gte: start },
+                },
             include: {
                 attendanceRecords: {
                     where: { status: 'Present' },
@@ -211,24 +251,24 @@ export async function getFeedbackMonitoringData(params?: {
         const enrollmentEmployees =
             submittedEmpIds.size > 0 || submittedEmails.size > 0
                 ? await db.employee.findMany({
-                      where: {
-                          OR: [
-                              ...(submittedEmpIds.size > 0 ? [{ id: { in: Array.from(submittedEmpIds) } }] : []),
-                              ...(submittedEmails.size > 0 ? [{ email: { in: Array.from(submittedEmails) } }] : []),
-                          ],
-                      },
-                      select: {
-                          id: true,
-                          name: true,
-                          email: true,
-                          department: true,
-                          sectionName: true,
-                          location: true,
-                          managerId: true,
-                          managerName: true,
-                          managerEmail: true,
-                      },
-                  })
+                    where: {
+                        OR: [
+                            ...(submittedEmpIds.size > 0 ? [{ id: { in: Array.from(submittedEmpIds) } }] : []),
+                            ...(submittedEmails.size > 0 ? [{ email: { in: Array.from(submittedEmails) } }] : []),
+                        ],
+                    },
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                        department: true,
+                        sectionName: true,
+                        location: true,
+                        managerId: true,
+                        managerName: true,
+                        managerEmail: true,
+                    },
+                })
                 : [];
 
         const empById = new Map(enrollmentEmployees.map((e) => [e.id.toUpperCase(), e]));
@@ -342,9 +382,9 @@ export async function getFeedbackMonitoringData(params?: {
 
         const resolvedManagers = missingMgrIds.length
             ? await db.employee.findMany({
-                  where: { id: { in: missingMgrIds } },
-                  select: { id: true, name: true, email: true },
-              })
+                where: { id: { in: missingMgrIds } },
+                select: { id: true, name: true, email: true },
+            })
             : [];
         const managerLookup = new Map(resolvedManagers.map((m) => [m.id.toUpperCase(), m]));
 
@@ -400,8 +440,7 @@ export async function getFeedbackMonitoringData(params?: {
             if (acc.section && acc.section !== 'N/A') sectionsSet.add(acc.section);
             if (acc.location && acc.location !== 'N/A') locationsSet.add(acc.location);
 
-            const emailLower = acc.email.trim().toLowerCase();
-            const isDemoEmail = !emailLower || emailLower === `${acc.empId.trim().toLowerCase()}@thriveni.com`;
+            const isDemoEmail = isDemoEmailAddress(acc.email, acc.empId);
 
             employees.push({
                 empId: acc.empId,
@@ -419,15 +458,15 @@ export async function getFeedbackMonitoringData(params?: {
                 totalSessionsCount,
                 assessment: existing
                     ? {
-                          id: existing.id,
-                          status: existing.status,
-                          sentAt: existing.sentAt.toISOString(),
-                          employeeSubmittedAt: existing.employeeSubmittedAt?.toISOString() || null,
-                          managerSubmittedAt: existing.managerSubmittedAt?.toISOString() || null,
-                          managerEmail: existing.managerEmail,
-                          managerName: existing.managerName,
-                          averageRating: existing.averageRating,
-                      }
+                        id: existing.id,
+                        status: existing.status,
+                        sentAt: existing.sentAt.toISOString(),
+                        employeeSubmittedAt: existing.employeeSubmittedAt?.toISOString() || null,
+                        managerSubmittedAt: existing.managerSubmittedAt?.toISOString() || null,
+                        managerEmail: existing.managerEmail,
+                        managerName: existing.managerName,
+                        averageRating: existing.averageRating,
+                    }
                     : null,
             });
         }
@@ -466,6 +505,12 @@ export async function getFeedbackMonitoringData(params?: {
                 filterOptions: {
                     sections: Array.from(sectionsSet).sort(),
                     locations: Array.from(locationsSet).sort(),
+                    sessions: completedSessions.map((s) => ({
+                        id: s.id,
+                        programName: s.altProgramName || s.programName,
+                        startDate: s.startDate.toISOString(),
+                        endDate: s.endDate.toISOString(),
+                    })),
                 },
             },
         };
@@ -520,30 +565,27 @@ export async function sendPeriodAssessments(input: {
 
             const assessment = existing
                 ? await db.postTrainingAssessment.update({
-                      where: { id: existing.id },
-                      data: {
-                          attendedSessions: target.attendedSessions as unknown as object,
-                          managerEmail: existing.managerEmail || target.managerEmail || emp.managerEmail || null,
-                          managerName: existing.managerName || target.managerName || emp.managerName || null,
-                      },
-                  })
+                    where: { id: existing.id },
+                    data: {
+                        attendedSessions: target.attendedSessions as unknown as object,
+                        managerEmail: existing.managerEmail || target.managerEmail || emp.managerEmail || null,
+                        managerName: existing.managerName || target.managerName || emp.managerName || null,
+                    },
+                })
                 : await db.postTrainingAssessment.create({
-                      data: {
-                          empId: emp.id,
-                          periodLabel: input.periodLabel,
-                          periodStart: new Date(input.periodStart),
-                          periodEnd: new Date(input.periodEnd),
-                          attendedSessions: target.attendedSessions as unknown as object,
-                          status: 'SentToEmployee',
-                          managerEmail: target.managerEmail || emp.managerEmail || null,
-                          managerName: target.managerName || emp.managerName || null,
-                      },
-                  });
+                    data: {
+                        empId: emp.id,
+                        periodLabel: input.periodLabel,
+                        periodStart: new Date(input.periodStart),
+                        periodEnd: new Date(input.periodEnd),
+                        attendedSessions: target.attendedSessions as unknown as object,
+                        status: 'SentToEmployee',
+                        managerEmail: target.managerEmail || emp.managerEmail || null,
+                        managerName: target.managerName || emp.managerName || null,
+                    },
+                });
 
-            const emailLower = (emp.email || '').trim().toLowerCase();
-            const isDemo = !emailLower || emailLower === `${emp.id.trim().toLowerCase()}@thriveni.com`;
-
-            if (isDemo) {
+            if (isDemoEmailAddress(emp.email, emp.id)) {
                 skippedDemoCount += 1;
                 continue;
             }
@@ -630,30 +672,30 @@ export async function assignAssessmentManager(input: {
 
         const assessment = existing
             ? await db.postTrainingAssessment.update({
-                  where: { id: existing.id },
-                  data: {
-                      managerEmail: email,
-                      managerName: input.managerName?.trim() || existing.managerName,
-                      status:
-                          existing.employeeSubmittedAt && existing.status === 'NeedsManager'
-                              ? 'AwaitingManager'
-                              : existing.status,
-                  },
-              })
+                where: { id: existing.id },
+                data: {
+                    managerEmail: email,
+                    managerName: input.managerName?.trim() || existing.managerName,
+                    status:
+                        existing.employeeSubmittedAt && existing.status === 'NeedsManager'
+                            ? 'AwaitingManager'
+                            : existing.status,
+                },
+            })
             : await db.postTrainingAssessment.create({
-                  data: {
-                      empId: emp.id,
-                      periodLabel: input.periodLabel,
-                      periodStart: new Date(input.periodStart),
-                      periodEnd: new Date(input.periodEnd),
-                      attendedSessions: input.attendedSessions as unknown as object,
-                      managerEmail: email,
-                      managerName: input.managerName?.trim() || null,
-                      status: 'SentToEmployee',
-                  },
-              });
+                data: {
+                    empId: emp.id,
+                    periodLabel: input.periodLabel,
+                    periodStart: new Date(input.periodStart),
+                    periodEnd: new Date(input.periodEnd),
+                    attendedSessions: input.attendedSessions as unknown as object,
+                    managerEmail: email,
+                    managerName: input.managerName?.trim() || null,
+                    status: 'SentToEmployee',
+                },
+            });
 
-        if (input.sendToManagerNow && assessment.employeeSubmittedAt) {
+        if (input.sendToManagerNow && assessment.employeeSubmittedAt && !isDemoEmailAddress(email)) {
             const sessions = (assessment.attendedSessions as unknown as AttendedSessionItem[]) || input.attendedSessions;
             const mailRes = await sendPeriodAssessmentManagerEmail({
                 managerEmail: email,
@@ -711,8 +753,7 @@ export async function resendAssessmentStepEmail(assessmentId: string, target: 'e
         const programNames = sessions.map((s) => s.programName);
 
         if (target === 'employee') {
-            const emailLower = (assessment.employee.email || '').trim().toLowerCase();
-            if (!emailLower || emailLower === `${assessment.empId.trim().toLowerCase()}@thriveni.com`) {
+            if (isDemoEmailAddress(assessment.employee.email, assessment.empId)) {
                 return { success: false, error: 'Employee has a demo email. Use Copy Link instead.' };
             }
             const res = await sendPeriodAssessmentEmployeeEmail({
@@ -726,6 +767,9 @@ export async function resendAssessmentStepEmail(assessmentId: string, target: 'e
         } else {
             if (!assessment.managerEmail) {
                 return { success: false, error: 'No manager email assigned yet.' };
+            }
+            if (isDemoEmailAddress(assessment.managerEmail)) {
+                return { success: false, error: 'Manager has a demo email. Use Copy Link instead.' };
             }
             const res = await sendPeriodAssessmentManagerEmail({
                 managerEmail: assessment.managerEmail,
@@ -815,7 +859,7 @@ export async function submitPeriodEmployeeAssessment(formData: FormData) {
             },
         });
 
-        if (mgrEmail) {
+        if (mgrEmail && !isDemoEmailAddress(mgrEmail, assessment.employee.managerId)) {
             const sessions = (assessment.attendedSessions as unknown as AttendedSessionItem[]) || [];
             const mailRes = await sendPeriodAssessmentManagerEmail({
                 managerEmail: mgrEmail,

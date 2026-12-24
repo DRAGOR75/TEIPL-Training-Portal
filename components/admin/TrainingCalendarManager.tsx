@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useTransition } from 'react';
-import { HiOutlineCalendar, HiOutlinePlus, HiOutlineCheckCircle, HiOutlineTableCells, HiOutlineCalendarDays, HiOutlineTrash, HiOutlinePencilSquare, HiOutlineDocumentArrowDown, HiOutlineExclamationTriangle } from 'react-icons/hi2';
+import { HiOutlineCalendar, HiOutlinePlus, HiOutlineCheckCircle, HiOutlineTableCells, HiOutlineCalendarDays, HiOutlineTrash, HiOutlinePencilSquare, HiOutlineDocumentArrowDown, HiOutlineExclamationTriangle, HiOutlineMagnifyingGlass, HiOutlineXMark } from 'react-icons/hi2';
 import Link from 'next/link';
 import { exportToExcel } from '@/lib/export-utils';
 import GanttCalendar from '@/components/planning/GanttCalendar';
@@ -14,6 +14,7 @@ export default function TrainingCalendarManager({ programs, trainers, allSession
     const [isPending, startTransition] = useTransition();
     const [viewDate, setViewDate] = useState(new Date());
     const [selectedTrainer, setSelectedTrainer] = useState<string | null>(null);
+    const [searchQuery, setSearchQuery] = useState('');
 
     const handleDelete = (id: string) => {
         if (confirm("Are you sure you want to delete this scheduled session? This action cannot be undone.")) {
@@ -32,7 +33,15 @@ export default function TrainingCalendarManager({ programs, trainers, allSession
         const startOfMonth = new Date(year, month, 1).getTime();
         const endOfMonth = new Date(year, month + 1, 0, 23, 59, 59, 999).getTime();
 
+        const query = searchQuery.trim().toLowerCase();
+
         const scheduled = (allSessions || []).filter((session: any) => {
+            if (query) {
+                const matchesProgram = session.programName?.toLowerCase().includes(query);
+                const matchesAltProgram = session.altProgramName?.toLowerCase().includes(query);
+                if (!matchesProgram && !matchesAltProgram) return false;
+            }
+
             if (selectedTrainer) {
                 if (selectedTrainer === 'Unassigned') {
                     return !session.trainerName || session.trainerName === 'Unassigned' || session.trainerName === 'TBD';
@@ -60,7 +69,7 @@ export default function TrainingCalendarManager({ programs, trainers, allSession
         }));
 
         return scheduled.sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
-    }, [allSessions, viewDate, selectedTrainer]);
+    }, [allSessions, viewDate, selectedTrainer, searchQuery]);
 
     return (
         <div className="space-y-12">
@@ -81,6 +90,26 @@ export default function TrainingCalendarManager({ programs, trainers, allSession
                         Scheduled Programs {selectedTrainer ? `- ${selectedTrainer}` : `- ${viewDate.toLocaleDateString('default', { month: 'long', year: 'numeric' })}`}
                     </h3>
                     <div className="flex flex-wrap items-center gap-3">
+                        <div className="relative w-full sm:w-72">
+                            <HiOutlineMagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                            <input
+                                type="text"
+                                placeholder="Search program or alt program name..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="w-full pl-10 pr-8 py-2 border border-slate-200 bg-white rounded-xl text-sm outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all text-slate-700 shadow-sm"
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchQuery('')}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                                    title="Clear search"
+                                >
+                                    <HiOutlineXMark size={16} />
+                                </button>
+                            )}
+                        </div>
                         <Link
                             href="/admin/upload-calendar"
                             className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl font-bold text-sm transition-all shadow-sm active:scale-95 border border-slate-200"
@@ -241,8 +270,14 @@ export default function TrainingCalendarManager({ programs, trainers, allSession
                                 <tr>
                                     <td colSpan={6} className="py-16 text-center border-2 border-dashed border-slate-200 rounded-3xl">
                                         <HiOutlineCalendar className="mx-auto text-4xl text-slate-300 mb-3" />
-                                        <h3 className="text-lg font-bold text-slate-500">No Events Scheduled</h3>
-                                        <p className="text-slate-400 text-sm">Click "Schedule Event" to create a new session.</p>
+                                        <h3 className="text-lg font-bold text-slate-500">
+                                            {searchQuery.trim() ? 'No Matching Programs Found' : 'No Events Scheduled'}
+                                        </h3>
+                                        <p className="text-slate-400 text-sm">
+                                            {searchQuery.trim()
+                                                ? `No scheduled programs match "${searchQuery.trim()}".`
+                                                : 'Click "Schedule Event" to create a new session.'}
+                                        </p>
                                     </td>
                                 </tr>
                             )}

@@ -89,9 +89,7 @@ export default function GanttCalendar({ programs, sessions, trainers, locations,
         }
     });
 
-    let activeTrainers = [...trainers, ...customTrainers, { id: 'unassigned', name: 'Unassigned' }];
-
-    // Sort activeTrainers by the number of sessions in the current view
+    // Sort trainers by the number of sessions in the current view
     const getSessionCount = (trainerName: string) => {
         return sessions.filter(s => {
             if (trainerName === 'Unassigned') {
@@ -103,19 +101,28 @@ export default function GanttCalendar({ programs, sessions, trainers, locations,
         }).length;
     };
 
+    const allTrainersList = [...trainers, ...customTrainers, { id: 'unassigned', name: 'Unassigned' }];
     const sessionCounts = new Map<string, number>();
-    activeTrainers.forEach(t => sessionCounts.set(t.name, getSessionCount(t.name)));
+    allTrainersList.forEach(t => sessionCounts.set(t.name, getSessionCount(t.name)));
 
-    activeTrainers.sort((a, b) => {
-        if (a.name === 'Unassigned') return 1;
-        if (b.name === 'Unassigned') return -1;
-        const countA = sessionCounts.get(a.name) || 0;
-        const countB = sessionCounts.get(b.name) || 0;
-        if (countA !== countB) {
-            return countB - countA; // Descending order
-        }
-        return a.name.localeCompare(b.name);
-    });
+    const sortTrainers = (list: any[]) =>
+        [...list].sort((a, b) => {
+            if (a.name === 'Unassigned') return 1;
+            if (b.name === 'Unassigned') return -1;
+            const countA = sessionCounts.get(a.name) || 0;
+            const countB = sessionCounts.get(b.name) || 0;
+            if (countA !== countB) {
+                return countB - countA; // Descending order
+            }
+            return a.name.localeCompare(b.name);
+        });
+
+    const registeredTrainers = sortTrainers(trainers);
+    const otherTrainers = sortTrainers([...customTrainers, { id: 'unassigned', name: 'Unassigned' }]);
+    const trainerSections = [
+        { key: 'registered', title: 'Registered Trainers', items: registeredTrainers, offset: 0 },
+        { key: 'other', title: 'Other Trainers', items: otherTrainers, offset: registeredTrainers.length },
+    ].filter(section => section.items.length > 0);
     const trainerColors = [
         'from-blue-500 to-blue-600',
         'from-emerald-500 to-emerald-600',
@@ -233,116 +240,132 @@ export default function GanttCalendar({ programs, sessions, trainers, locations,
 
                     {/* Timeline Rows inside scrollable area */}
                     <div className="flex-1 pb-48">
-                        {activeTrainers.map((trainer, index) => {
-                            // Find sessions belonging to this trainer (handles multiple trainers per session)
-                            const tSessions = sessions.filter(s => {
-                                if (trainer.name === 'Unassigned') {
-                                    return !s.trainerName || s.trainerName === 'Unassigned' || s.trainerName === 'TBD';
-                                }
-                                if (!s.trainerName) return false;
-
-                                // Split by comma, ampersand, or 'and' to check if this trainer is part of the string
-                                const sessionTrainers = s.trainerName.split(/,|&|\band\b/i).map(t => t.trim());
-                                return sessionTrainers.includes(trainer.name);
-                            });
-
-                            const colorClass = trainer.name === 'Unassigned'
-                                ? 'from-slate-400 to-slate-500'
-                                : trainerColors[index % trainerColors.length];
-
-                            return (
-                                <div key={trainer.id} className="flex border-b border-slate-200 bg-white hover:bg-slate-50/50 transition-colors group">
-                                    {/* Y-Axis Trainer Name */}
-                                    <div
-                                        className={`w-[180px] shrink-0 border-r border-slate-200 p-4 sticky left-0 z-10 group-hover:bg-slate-50/80 transition-colors cursor-pointer ${selectedTrainer === trainer.name ? 'bg-indigo-50 border-indigo-200 shadow-inner' : 'bg-white'}`}
-                                        onClick={() => {
-                                            if (onTrainerSelect) {
-                                                onTrainerSelect(selectedTrainer === trainer.name ? null : trainer.name);
-                                            }
-                                        }}
-                                    >
-                                        <h3 className={`text-xs font-bold line-clamp-2 leading-snug transition-colors ${selectedTrainer === trainer.name ? 'text-indigo-700' : 'text-slate-800 group-hover:text-indigo-700'}`}>
-                                            {trainer.name}
-                                        </h3>
-                                        <p className={`text-[10px] font-semibold mt-0.5 ${selectedTrainer === trainer.name ? 'text-indigo-400' : 'text-slate-400'}`}>
-                                            {tSessions.length} Session(s)
-                                        </p>
+                        {trainerSections.map(section => (
+                            <div key={section.key}>
+                                <div className="flex border-b border-slate-200 bg-slate-100/90">
+                                    <div className="w-[180px] shrink-0 border-r border-slate-200 px-4 py-2 sticky left-0 z-10 bg-slate-100/95 flex items-center justify-between">
+                                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                                            {section.title}
+                                        </span>
+                                        <span className="text-[10px] font-bold text-slate-500 bg-white px-1.5 py-0.5 rounded-md border border-slate-200">
+                                            {section.items.length}
+                                        </span>
                                     </div>
-
-                                    {/* X-Axis Grid Track */}
-                                    <div className="flex-1 flex relative">
-
-                                        {/* Background Grid Cells (Clickable to Create) */}
-                                        <div className="absolute inset-0 flex w-full h-full">
-                                            {daysList.map(day => {
-                                                const isSunday = new Date(year, month, day).getDay() === 0;
-                                                return (
-                                                <div
-                                                    key={day}
-                                                    onClick={() => !readOnly && handleGridClick(trainer.name, day)}
-                                                    className={`flex-1 border-r ${isSunday ? 'border-red-200 bg-red-50/20' : 'border-slate-100'} h-full transition-colors group/cell ${!readOnly ? 'hover:bg-indigo-50/30 cursor-crosshair' : ''}`}
-                                                >
-                                                    {!readOnly && (
-                                                        <div className="w-full h-full flex items-center justify-center opacity-0 group-hover/cell:opacity-100">
-                                                            <HiOutlinePlus className="text-indigo-300" />
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                );
-                                            })}
-                                        </div>
-
-                                        {/* Overlay Rendered Session Bars */}
-                                        <div className="absolute inset-0 w-full h-full pointer-events-none py-2 px-1">
-                                            {tSessions.map(session => {
-                                                const styles = getBarStyles(session);
-                                                if (!styles) return null; // Outside month view
-
-                                                return (
-                                                    <div
-                                                        key={session.id}
-                                                        style={styles}
-                                                        className={`absolute top-2 bottom-2 bg-gradient-to-r ${colorClass} rounded-lg shadow-md pointer-events-auto flex items-center px-3 group/bar ${!readOnly ? 'cursor-pointer' : 'cursor-default'}`}
-                                                        onClick={() => {
-                                                            if (!readOnly) window.open(`/admin/sessions/${session.id}/manage`, '_blank');
-                                                        }}
-                                                    >
-                                                        {/* Bar Content */}
-                                                        <div className="min-w-0 pr-2">
-                                                            <p className="text-white font-black text-xs truncate">
-                                                                {session.altProgramName || session.programName}
-                                                            </p>
-                                                        </div>
-
-                                                        {/* Detailed Tooltip on hover */}
-                                                        <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-800 text-white p-3 rounded-xl opacity-0 group-hover/bar:opacity-100 transition-opacity pointer-events-none w-max max-w-[250px] shadow-2xl z-[60] flex flex-col gap-1.5 border border-slate-700">
-                                                            <div className="font-black text-sm text-indigo-200 truncate">{session.altProgramName || session.programName}</div>
-
-                                                            <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs">
-                                                                <span className="text-slate-400 font-medium">Dates:</span>
-                                                                <span className="font-bold">{new Date(session.startDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} - {new Date(session.endDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-
-                                                                <span className="text-slate-400 font-medium">Location:</span>
-                                                                <span className="font-bold">{session.location || 'TBD'}</span>
-
-                                                                <span className="text-slate-400 font-medium">Trainer:</span>
-                                                                <span className="font-bold">{session.trainerName || 'TBD'}</span>
-
-                                                                <span className="text-slate-400 font-medium">Status:</span>
-                                                                <span className={`font-bold ${session.status === 'Forming' ? 'text-amber-400' : 'text-emerald-400'}`}>{session.status || 'Scheduled'}</span>
-                                                            </div>
-
-                                                            <div className="absolute -top-2 left-1/2 -translate-x-1/2 border-4 border-transparent border-b-slate-800" />
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
+                                    <div className="flex-1 bg-slate-100/60" />
                                 </div>
-                            );
-                        })}
-                        {activeTrainers.length === 0 && (
+
+                                {section.items.map((trainer, index) => {
+                                    // Find sessions belonging to this trainer (handles multiple trainers per session)
+                                    const tSessions = sessions.filter(s => {
+                                        if (trainer.name === 'Unassigned') {
+                                            return !s.trainerName || s.trainerName === 'Unassigned' || s.trainerName === 'TBD';
+                                        }
+                                        if (!s.trainerName) return false;
+
+                                        // Split by comma, ampersand, or 'and' to check if this trainer is part of the string
+                                        const sessionTrainers = s.trainerName.split(/,|&|\band\b/i).map(t => t.trim());
+                                        return sessionTrainers.includes(trainer.name);
+                                    });
+
+                                    const colorClass = trainer.name === 'Unassigned'
+                                        ? 'from-slate-400 to-slate-500'
+                                        : trainerColors[(section.offset + index) % trainerColors.length];
+
+                                    return (
+                                        <div key={trainer.id} className="flex border-b border-slate-200 bg-white hover:bg-slate-50/50 transition-colors group">
+                                            {/* Y-Axis Trainer Name */}
+                                            <div
+                                                className={`w-[180px] shrink-0 border-r border-slate-200 p-4 sticky left-0 z-10 group-hover:bg-slate-50/80 transition-colors cursor-pointer ${selectedTrainer === trainer.name ? 'bg-indigo-50 border-indigo-200 shadow-inner' : 'bg-white'}`}
+                                                onClick={() => {
+                                                    if (onTrainerSelect) {
+                                                        onTrainerSelect(selectedTrainer === trainer.name ? null : trainer.name);
+                                                    }
+                                                }}
+                                            >
+                                                <h3 className={`text-xs font-bold line-clamp-2 leading-snug transition-colors ${selectedTrainer === trainer.name ? 'text-indigo-700' : 'text-slate-800 group-hover:text-indigo-700'}`}>
+                                                    {trainer.name}
+                                                </h3>
+                                                <p className={`text-[10px] font-semibold mt-0.5 ${selectedTrainer === trainer.name ? 'text-indigo-400' : 'text-slate-400'}`}>
+                                                    {tSessions.length} Session(s)
+                                                </p>
+                                            </div>
+
+                                            {/* X-Axis Grid Track */}
+                                            <div className="flex-1 flex relative">
+
+                                                {/* Background Grid Cells (Clickable to Create) */}
+                                                <div className="absolute inset-0 flex w-full h-full">
+                                                    {daysList.map(day => {
+                                                        const isSunday = new Date(year, month, day).getDay() === 0;
+                                                        return (
+                                                        <div
+                                                            key={day}
+                                                            onClick={() => !readOnly && handleGridClick(trainer.name, day)}
+                                                            className={`flex-1 border-r ${isSunday ? 'border-red-200 bg-red-50/20' : 'border-slate-100'} h-full transition-colors group/cell ${!readOnly ? 'hover:bg-indigo-50/30 cursor-crosshair' : ''}`}
+                                                        >
+                                                            {!readOnly && (
+                                                                <div className="w-full h-full flex items-center justify-center opacity-0 group-hover/cell:opacity-100">
+                                                                    <HiOutlinePlus className="text-indigo-300" />
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                        );
+                                                    })}
+                                                </div>
+
+                                                {/* Overlay Rendered Session Bars */}
+                                                <div className="absolute inset-0 w-full h-full pointer-events-none py-2 px-1">
+                                                    {tSessions.map(session => {
+                                                        const styles = getBarStyles(session);
+                                                        if (!styles) return null; // Outside month view
+
+                                                        return (
+                                                            <div
+                                                                key={session.id}
+                                                                style={styles}
+                                                                className={`absolute top-2 bottom-2 bg-gradient-to-r ${colorClass} rounded-lg shadow-md pointer-events-auto flex items-center px-3 group/bar ${!readOnly ? 'cursor-pointer' : 'cursor-default'}`}
+                                                                onClick={() => {
+                                                                    if (!readOnly) window.open(`/admin/sessions/${session.id}/manage`, '_blank');
+                                                                }}
+                                                            >
+                                                                {/* Bar Content */}
+                                                                <div className="min-w-0 pr-2">
+                                                                    <p className="text-white font-black text-xs truncate">
+                                                                        {session.altProgramName || session.programName}
+                                                                    </p>
+                                                                </div>
+
+                                                                {/* Detailed Tooltip on hover */}
+                                                                <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-800 text-white p-3 rounded-xl opacity-0 group-hover/bar:opacity-100 transition-opacity pointer-events-none w-max max-w-[250px] shadow-2xl z-[60] flex flex-col gap-1.5 border border-slate-700">
+                                                                    <div className="font-black text-sm text-indigo-200 truncate">{session.altProgramName || session.programName}</div>
+
+                                                                    <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs">
+                                                                        <span className="text-slate-400 font-medium">Dates:</span>
+                                                                        <span className="font-bold">{new Date(session.startDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} - {new Date(session.endDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+
+                                                                        <span className="text-slate-400 font-medium">Location:</span>
+                                                                        <span className="font-bold">{session.location || 'TBD'}</span>
+
+                                                                        <span className="text-slate-400 font-medium">Trainer:</span>
+                                                                        <span className="font-bold">{session.trainerName || 'TBD'}</span>
+
+                                                                        <span className="text-slate-400 font-medium">Status:</span>
+                                                                        <span className={`font-bold ${session.status === 'Forming' ? 'text-amber-400' : 'text-emerald-400'}`}>{session.status || 'Scheduled'}</span>
+                                                                    </div>
+
+                                                                    <div className="absolute -top-2 left-1/2 -translate-x-1/2 border-4 border-transparent border-b-slate-800" />
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        ))}
+                        {trainerSections.length === 0 && (
                             <div className="p-12 text-center text-slate-500 font-bold">No active trainers available.</div>
                         )}
                     </div>

@@ -3,6 +3,12 @@
 
 import { db } from '@/lib/prisma';
 import { Grade, Gender } from '@prisma/client';
+import {
+    normalizeEmployeeGroup,
+    normalizeOnRollContract,
+    normalizeGender,
+    normalizeGrade,
+} from '@/lib/employee-normalization';
 import { redirect } from 'next/navigation';
 import { revalidatePath, revalidateTag, updateTag, unstable_cache } from 'next/cache';
 import { after } from 'next/server';
@@ -49,6 +55,12 @@ export const getEmployeeProfile = async (empId: string) => {
                     },
                     systemTrainingHistory: {
                         orderBy: { startDate: 'desc' }
+                    },
+                    testRecords: {
+                        orderBy: { testDate: 'desc' }
+                    },
+                    lmsRecords: {
+                        orderBy: { completionDate: 'desc' }
                     }
                 }
             });
@@ -104,12 +116,13 @@ export async function updateEmployeeProfile(empId: string, data: {
                 name: data.name.substring(0, 100),
                 email: data.email.substring(0, 100),
                 grade: (() => {
-                    if (!data.grade) throw new Error("Grade is required");
-                    return data.grade as Grade;
+                    const g = normalizeGrade(typeof data.grade === 'string' ? data.grade : undefined);
+                    if (!g) throw new Error("Grade is required");
+                    return g;
                 })(),
                 sectionName: data.sectionName.substring(0, 100),
                 location: data.location.substring(0, 100),
-                gender: data.gender ? (data.gender.toUpperCase() as Gender) : null,
+                gender: normalizeGender(data.gender),
                 mobile: data.mobile?.substring(0, 15),
                 designation: data.designation?.substring(0, 100),
                 doj: data.doj,
@@ -126,17 +139,17 @@ export async function updateEmployeeProfile(empId: string, data: {
                 highestQualification: data.highestQualification?.substring(0, 100),
                 department: data.department?.substring(0, 100),
                 aadharNumber: data.aadharNumber?.substring(0, 50),
-                employeeGrouupMNmw: data.employeeGrouupMNmw?.substring(0, 100),
-                onRollContract: data.onRollContract?.substring(0, 100),
+                employeeGrouupMNmw: normalizeEmployeeGroup(data.employeeGrouupMNmw),
+                onRollContract: normalizeOnRollContract(data.onRollContract),
             },
             create: {
                 id: empId.substring(0, 50),
                 name: data.name.substring(0, 100),
                 email: data.email.substring(0, 100),
-                grade: data.grade as Grade,
+                grade: normalizeGrade(typeof data.grade === 'string' ? data.grade : undefined) || (data.grade as Grade),
                 sectionName: data.sectionName.substring(0, 100),
                 location: data.location.substring(0, 100),
-                gender: data.gender ? (data.gender.toUpperCase() as Gender) : null,
+                gender: normalizeGender(data.gender),
                 mobile: data.mobile?.substring(0, 15),
                 designation: data.designation?.substring(0, 100),
                 doj: data.doj,
@@ -153,8 +166,8 @@ export async function updateEmployeeProfile(empId: string, data: {
                 highestQualification: data.highestQualification?.substring(0, 100),
                 department: data.department?.substring(0, 100),
                 aadharNumber: data.aadharNumber?.substring(0, 50),
-                employeeGrouupMNmw: data.employeeGrouupMNmw?.substring(0, 100),
-                onRollContract: data.onRollContract?.substring(0, 100),
+                employeeGrouupMNmw: normalizeEmployeeGroup(data.employeeGrouupMNmw),
+                onRollContract: normalizeOnRollContract(data.onRollContract),
             }
         });
 

@@ -47,7 +47,7 @@ export default async function TrainerHubPage() {
                     {/* Card 1: TNI Control Panel - Amber/Orange */}
                     <TrainerCard
                         href="/trainer/employee-tni"
-                        title="Profile & TNI"
+                        title="Training Dashboard"
                         description="Manage training needs and update employee profiles instantly."
                         icon={<HiOutlineUsers size={28} />}
                         tag="TNI"

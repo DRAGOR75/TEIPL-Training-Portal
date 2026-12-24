@@ -601,7 +601,7 @@ export default function ManagerTeamReportView({
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                     className="font-bold text-slate-900 hover:text-indigo-600 transition-colors inline-flex items-center gap-1.5 group"
-                                                    title="Open Employee Profile & TNI Section"
+                                                    title="Open Employee Training Dashboard"
                                                 >
                                                     <span>{member.name}</span>
                                                     <HiOutlineArrowTopRightOnSquare className="w-3 h-3 text-slate-400 group-hover:text-indigo-600 transition-colors" />
@@ -655,15 +655,15 @@ export default function ManagerTeamReportView({
                                             </td>
                                             <td className="py-3.5 px-4 text-right">
                                                 <div className="flex items-center justify-end gap-2">
-                                                    {/* View Profile & TNI Link */}
+                                                    {/* View Training Dashboard Link */}
                                                     <Link
                                                         href={getTniProfileUrl(member.empId)}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         className="inline-flex items-center gap-1.5 text-indigo-700 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs shrink-0"
-                                                        title="Check full Training History, Employee Profile & TNI Section"
+                                                        title="Check full Training History & Training Dashboard"
                                                     >
-                                                        <span>Profile & TNI</span>
+                                                        <span>Training Dashboard</span>
                                                         <HiOutlineArrowTopRightOnSquare className="w-3.5 h-3.5" />
                                                     </Link>
 

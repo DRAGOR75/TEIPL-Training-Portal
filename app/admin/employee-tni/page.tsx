@@ -89,6 +89,8 @@ export default async function AdminEmployeeTNIPage({ searchParams }: { searchPar
                                 programs={programs as any}
                                 empId={empId}
                                 trainingHistory={[...(currentEmployee?.trainingHistory || []), ...(currentEmployee?.systemTrainingHistory || [])].sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime())}
+                                testRecords={currentEmployee?.testRecords || []}
+                                lmsRecords={currentEmployee?.lmsRecords || []}
                                 managerEmail={currentEmployee?.managerEmail || undefined}
                                 managerName={currentEmployee?.managerName || undefined}
                                 isAdminView={true}

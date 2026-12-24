@@ -20,11 +20,9 @@ export default async function FeedbackMonitoringPage() {
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                         <div>
                             <h1 className="text-3xl md:text-4xl font-black tracking-tight text-slate-900 uppercase">
-                                Feedback <span className="text-indigo-600">Monitoring</span>
+                                30<sup className="text-[0.65em]">(+)</sup> Days <span className="text-indigo-600">Feedback</span>
                             </h1>
-                            <p className="text-slate-500 text-sm mt-1">
-                                Month-wise attendance &amp; feedback tracking with consolidated 30<sup className="text-[0.7em]">(+)</sup> Days Post-Training Effectiveness Feedback dispatch.
-                            </p>
+
                         </div>
                     </div>
                 </div>

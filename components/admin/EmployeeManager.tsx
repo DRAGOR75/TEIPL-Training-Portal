@@ -3,6 +3,12 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { createEmployee, deleteEmployee, updateEmployee, getDesignations } from '@/app/actions/master-data';
 import { getManagerDetails } from '@/app/actions/tni';
+import {
+    DEPARTMENT_GROUP_OPTIONS,
+    ORGANIZATION_OPTIONS,
+    EMPLOYEE_GROUP_OPTIONS,
+    ON_ROLL_CONTRACT_OPTIONS,
+} from '@/lib/employee-options';
 import { FormSubmitButton } from '@/components/FormSubmitButton';
 import {
     HiOutlineTrash,
@@ -720,18 +726,7 @@ function EmployeeModal({ employee, isEdit, onClose, onSubmit, sectionOptions, lo
                                 <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Department Group *</label>
                                 <SearchableSelect
                                     name="departmentGroup"
-                                    options={[
-                                        { label: 'AC ELECTRICAL', value: 'AC ELECTRICAL' },
-                                        { label: 'HEMM', value: 'HEMM' },
-                                        { label: 'HEMM LS', value: 'HEMM LS' },
-                                        { label: 'HEMM AUTOELECTRICAL', value: 'HEMM AUTOELECTRICAL' },
-                                        { label: 'STORES AND PROCUREMENT', value: 'STORES AND PROCUREMENT' },
-                                        { label: 'OPERATORS', value: 'OPERATORS' },
-                                        { label: 'HR/ADMIN/FINANCE', value: 'HR/ADMIN/FINANCE' },
-                                        { label: 'OTHERS/UNDEFINED', value: 'OTHERS/UNDEFINED' },
-                                        { label: 'CRUSHER & SCREENING', value: 'CRUSHER & SCREENING' },
-                                        { label: 'MINING', value: 'MINING' }
-                                    ]}
+                                    options={DEPARTMENT_GROUP_OPTIONS}
                                     value={selectedFormDeptGroup}
                                     onChange={setSelectedFormDeptGroup}
                                     className="w-full"
@@ -860,13 +855,8 @@ function EmployeeModal({ employee, isEdit, onClose, onSubmit, sectionOptions, lo
                                         name="organization"
                                         value={selectedOrganization}
                                         options={[
-                                            { label: 'LMEL', value: 'LMEL' },
-                                            { label: 'TSMPL', value: 'TSMPL' },
-                                            { label: 'MTLL', value: 'MTLL' },
-                                            { label: 'TEIPL', value: 'TEIPL' },
-                                            { label: 'LICL', value: 'LICL' },
-                                            { label: 'TLSPL', value: 'TLSPL' },
-                                            ...(employee?.organization && employee.organization !== 'OTHER_CUSTOM' && !['LMEL', 'TSMPL', 'MTLL', 'TEIPL', 'LICL', 'TLSPL'].includes(employee.organization) ? [{ label: employee.organization, value: employee.organization }] : []),
+                                            ...ORGANIZATION_OPTIONS,
+                                            ...(employee?.organization && employee.organization !== 'OTHER_CUSTOM' && !ORGANIZATION_OPTIONS.some((o) => o.value === employee.organization) ? [{ label: employee.organization, value: employee.organization }] : []),
                                             { label: 'Other (Type Custom)', value: 'OTHER_CUSTOM' }
                                         ]}
                                         onChange={(val) => {
@@ -911,11 +901,7 @@ function EmployeeModal({ employee, isEdit, onClose, onSubmit, sectionOptions, lo
                                 <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Employee Group (M/NM/W) *</label>
                                 <SearchableSelect
                                     name="employeeGrouupMNmw"
-                                    options={[
-                                        { label: 'Manager', value: 'Manager' },
-                                        { label: 'Non Manager', value: 'Non Manager' },
-                                        { label: 'Workman', value: 'Workman' }
-                                    ]}
+                                    options={EMPLOYEE_GROUP_OPTIONS}
                                     value={selectedEmployeeGrouupMNmw}
                                     onChange={setSelectedEmployeeGrouupMNmw}
                                     placeholder="Select Employee Group"
@@ -926,10 +912,7 @@ function EmployeeModal({ employee, isEdit, onClose, onSubmit, sectionOptions, lo
                                 <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">On Roll / Contract *</label>
                                 <SearchableSelect
                                     name="onRollContract"
-                                    options={[
-                                        { label: 'On-Roll', value: 'On-Roll' },
-                                        { label: 'Contract', value: 'Contract' }
-                                    ]}
+                                    options={ON_ROLL_CONTRACT_OPTIONS}
                                     value={selectedOnRollContract}
                                     onChange={setSelectedOnRollContract}
                                     placeholder="Select On Roll / Contract"
