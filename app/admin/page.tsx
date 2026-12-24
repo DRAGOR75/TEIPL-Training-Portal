@@ -43,7 +43,7 @@ export default async function AdminHubPage() {
 
                     <AdminCard
                         href="/admin/employee-tni"
-                        title="TNI & Training Records"
+                        title="Profile & TNI"
                         description="Manage training programs, sections, and employee database."
                         icon={<HiOutlineClipboardDocumentList size={24} />}
                         tag="TNI"

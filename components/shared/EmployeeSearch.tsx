@@ -1,8 +1,9 @@
 "use client"
 
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { HiOutlineMagnifyingGlass } from 'react-icons/hi2';
-import SearchableSelect from '@/components/ui/SearchableSelect';
+import { HiOutlineMagnifyingGlass, HiOutlineChevronDown, HiOutlineXMark } from 'react-icons/hi2';
+import { searchEmployeesAction } from '@/app/actions/tni';
 
 type Employee = {
     id: string;
@@ -11,51 +12,224 @@ type Employee = {
     mobile: string | null;
 };
 
-export default function EmployeeSearch({ employees, basePath }: { employees: Employee[], basePath: string }) {
+function formatEmployeeLabel(emp: Employee) {
+    return `${emp.name || 'Unknown'} (ID: ${emp.id})${emp.email ? ` - ${emp.email}` : ''}${emp.mobile ? ` - ${emp.mobile}` : ''}`;
+}
+
+export default function EmployeeSearch({
+    basePath,
+    initialSelected,
+}: {
+    basePath: string;
+    initialSelected?: Employee | null;
+}) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const currentEmpId = searchParams.get('empId') || '';
 
-    const options = employees.map(emp => ({
-        value: emp.id,
-        label: `${emp.name || 'Unknown'} (ID: ${emp.id}) ${emp.email ? `- ${emp.email}` : ''} ${emp.mobile ? `- ${emp.mobile}` : ''}`
-    }));
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [results, setResults] = useState<Employee[]>([]);
+    const [isSearching, setIsSearching] = useState(false);
+    const [hasLoadedInitial, setHasLoadedInitial] = useState(false);
+
+    const containerRef = useRef<HTMLDivElement>(null);
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const requestCounterRef = useRef(0);
+
+    // Close dropdown when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    // Focus input when opened
+    useEffect(() => {
+        if (isOpen && searchInputRef.current) {
+            searchInputRef.current.focus();
+        }
+    }, [isOpen]);
+
+    // Debounced server-side search when dropdown is open
+    useEffect(() => {
+        if (!isOpen) return;
+
+        const trimmed = searchQuery.trim();
+        if (!trimmed && hasLoadedInitial) return;
+
+        const delay = trimmed ? 200 : 0;
+        const timer = setTimeout(async () => {
+            const reqId = ++requestCounterRef.current;
+            setIsSearching(true);
+            try {
+                const data = await searchEmployeesAction(trimmed);
+                if (requestCounterRef.current === reqId) {
+                    setResults(data);
+                    if (!trimmed) setHasLoadedInitial(true);
+                }
+            } finally {
+                if (requestCounterRef.current === reqId) {
+                    setIsSearching(false);
+                }
+            }
+        }, delay);
+
+        return () => clearTimeout(timer);
+    }, [isOpen, searchQuery, hasLoadedInitial]);
 
     const handleSelect = (val: string) => {
+        setIsOpen(false);
+        setSearchQuery('');
         if (val) {
             router.push(`${basePath}?empId=${encodeURIComponent(val)}`);
         } else {
-            router.push(`${basePath}`);
+            router.push(basePath);
         }
     };
 
     const handleAddNew = (query: string) => {
-        if (query.trim()) {
-            router.push(`${basePath}?empId=${encodeURIComponent(query.trim())}`);
+        const trimmed = query.trim();
+        if (trimmed) {
+            setIsOpen(false);
+            setSearchQuery('');
+            router.push(`${basePath}?empId=${encodeURIComponent(trimmed)}`);
         }
     };
+
+    const handleClear = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setSearchQuery('');
+        setIsOpen(false);
+        router.push(basePath);
+    };
+
+    const selectedLabel = initialSelected
+        ? formatEmployeeLabel(initialSelected)
+        : currentEmpId
+            ? `Employee ID: ${currentEmpId}`
+            : null;
 
     return (
         <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 mb-8">
             <h2 className="text-xl font-black text-slate-900 tracking-tight uppercase mb-4">
                 Employee TNI Search
             </h2>
-            <div className="w-full">
-                <SearchableSelect
-                    options={options}
-                    value={currentEmpId}
-                    onChange={handleSelect}
-                    placeholder="Search by Name, Employee ID, Email, or Mobile..."
-                    searchPlaceholder="Type to search employees..."
-                    noResultsText="No employees found."
-                    icon={<HiOutlineMagnifyingGlass size={20} />}
-                    onAddNew={handleAddNew}
-                    addNewLabel="Add New Employee with ID"
-                    className="w-full"
-                />
+            <div className="relative w-full" ref={containerRef}>
+                <div
+                    className={`
+                        w-full rounded-xl border shadow-sm bg-white font-medium text-slate-900
+                        transition-all flex items-center justify-between cursor-pointer min-h-[46px]
+                        ${isOpen
+                            ? 'border-thriveni-blue ring-2 ring-thriveni-blue/20 bg-white shadow-md'
+                            : 'border-slate-200 hover:border-thriveni-blue/30 focus-within:ring-2 focus-within:ring-thriveni-blue/20 focus-within:border-thriveni-blue'
+                        }
+                    `}
+                    onClick={() => {
+                        if (!isOpen) setIsOpen(true);
+                    }}
+                >
+                    <div className={`absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${isOpen ? 'text-thriveni-blue' : 'text-slate-400'}`}>
+                        <HiOutlineMagnifyingGlass size={20} />
+                    </div>
+
+                    <div className="flex-1 flex flex-col justify-center min-w-0 pl-11 py-2">
+                        {!isOpen ? (
+                            <div className="w-full text-left text-sm min-w-0 leading-snug truncate">
+                                {selectedLabel ? (
+                                    <span>{selectedLabel}</span>
+                                ) : (
+                                    <span className="text-slate-500">Search by Name, Employee ID, Email, or Mobile...</span>
+                                )}
+                            </div>
+                        ) : (
+                            <input
+                                ref={searchInputRef}
+                                type="text"
+                                className="w-full bg-transparent border-none text-sm focus:outline-none placeholder:text-slate-400 min-w-0"
+                                placeholder="Type Name, ID, Email, or Mobile to search..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Escape') setIsOpen(false);
+                                }}
+                                autoComplete="off"
+                            />
+                        )}
+                    </div>
+
+                    <div className="pr-3.5 flex items-center gap-2 text-slate-400 self-center">
+                        {(currentEmpId || searchQuery) && (
+                            <div
+                                onClick={handleClear}
+                                className="p-1 hover:bg-slate-200 rounded-full cursor-pointer transition-colors"
+                                title="Clear selection"
+                            >
+                                <HiOutlineXMark size={14} />
+                            </div>
+                        )}
+                        <HiOutlineChevronDown
+                            size={16}
+                            className={`transition-transform duration-200 ${isOpen ? 'rotate-180 text-thriveni-blue' : ''}`}
+                        />
+                    </div>
+                </div>
+
+                {isOpen && (
+                    <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-xl shadow-xl max-h-72 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+                        <div className="p-1.5 space-y-0.5">
+                            {isSearching && (
+                                <div className="px-3 py-2 text-xs text-slate-400 font-medium">
+                                    Searching employees...
+                                </div>
+                            )}
+
+                            {!isSearching && results.length === 0 && (
+                                <div className="p-4 text-center text-sm text-slate-500">
+                                    No employees found.
+                                </div>
+                            )}
+
+                            {results.map((emp) => {
+                                const selected = String(currentEmpId) === String(emp.id);
+                                return (
+                                    <div
+                                        key={emp.id}
+                                        onClick={() => handleSelect(emp.id)}
+                                        className={`
+                                            px-3 py-2.5 rounded-lg text-sm cursor-pointer transition-colors flex items-center justify-between
+                                            ${selected
+                                                ? 'bg-thriveni-blue/10 text-thriveni-blue font-bold'
+                                                : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                                            }
+                                        `}
+                                    >
+                                        <span className="truncate">{formatEmployeeLabel(emp)}</span>
+                                        {selected && <span className="text-thriveni-blue text-xs ml-2 shrink-0">Selected</span>}
+                                    </div>
+                                );
+                            })}
+
+                            {searchQuery.trim() && (
+                                <div
+                                    onClick={() => handleAddNew(searchQuery)}
+                                    className="px-3 py-2.5 rounded-lg text-sm cursor-pointer transition-colors bg-blue-50 text-blue-700 hover:bg-blue-100 font-bold border-t border-slate-100 mt-1 flex items-center justify-between"
+                                >
+                                    <span>Add New Employee with ID &ldquo;{searchQuery.trim()}&rdquo;</span>
+                                    <span className="text-xs bg-blue-600 text-white px-2 py-0.5 rounded">+ New</span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
             </div>
             <p className="text-xs text-slate-400 mt-3 font-medium">
-                * Note: To add a new employee, type their new Employee ID in the search box and select "Add New Employee".
+                * Note: To add a new employee, type their new Employee ID in the search box and select &ldquo;Add New Employee&rdquo;.
             </p>
         </div>
     );

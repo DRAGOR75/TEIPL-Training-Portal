@@ -44,9 +44,9 @@ export default function TNIDashboardClient({
     activeSection
 }: TNIDashboardClientProps) {
     const [isFormOpen, setIsFormOpen] = useState(false);
-    const [isHistoryOpen, setIsHistoryOpen] = useState(true);
-    const [isTestsOpen, setIsTestsOpen] = useState(true);
-    const [isLmsOpen, setIsLmsOpen] = useState(true);
+    const [isHistoryOpen, setIsHistoryOpen] = useState(activeSection === 'HISTORY');
+    const [isTestsOpen, setIsTestsOpen] = useState(activeSection === 'TESTS');
+    const [isLmsOpen, setIsLmsOpen] = useState(activeSection === 'LMS');
     const [isActiveTNIOpen, setIsActiveTNIOpen] = useState(true);
     const [isPending, startTransition] = useTransition();
 
