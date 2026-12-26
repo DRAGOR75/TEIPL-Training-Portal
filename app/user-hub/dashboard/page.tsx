@@ -6,7 +6,7 @@ import {
     HiOutlineWrench,
     HiOutlineArrowRight,
     HiOutlineCalendar,
-    HiOutlineArrowRightOnRectangle
+    HiOutlineComputerDesktop
 } from 'react-icons/hi2';
 
 export default async function UserHubDashboardPage() {
@@ -69,6 +69,17 @@ export default async function UserHubDashboardPage() {
                         color="red"
                     />
 
+                    {/* Card 4: LMS Portal - Indigo */}
+                    <UserCard
+                        href="https://academythriveni.com"
+                        title="LMS Portal"
+                        description="Access online courses, learning modules, and assessments on the Thriveni LMS."
+                        icon={<HiOutlineComputerDesktop size={32} />}
+                        tag="E-Learning"
+                        color="indigo"
+                        isExternal
+                    />
+
 
 
                 </div>
@@ -83,22 +94,24 @@ export default async function UserHubDashboardPage() {
     );
 }
 
-function UserCard({ href, title, description, icon, tag, color }: {
+function UserCard({ href, title, description, icon, tag, color, isExternal }: {
     href: string;
     title: string;
     description: string;
     icon: React.ReactNode;
     tag: string;
-    color: 'blue' | 'red' | 'emerald';
+    color: 'blue' | 'red' | 'emerald' | 'indigo';
+    isExternal?: boolean;
 }) {
     const colorStyles = {
         blue: 'bg-blue-50 border-blue-100 text-blue-600 hover:border-blue-500 hover:shadow-blue-900/5',
         red: 'bg-red-50 border-red-100 text-red-600 hover:border-red-500 hover:shadow-red-900/5',
         emerald: 'bg-emerald-50 border-emerald-100 text-emerald-600 hover:border-emerald-500 hover:shadow-emerald-900/5',
+        indigo: 'bg-indigo-50 border-indigo-100 text-indigo-600 hover:border-indigo-500 hover:shadow-indigo-900/5',
     };
 
-    return (
-        <Link href={href} className={`group ${colorStyles[color]} border rounded-[2.5rem] p-10 transition-all duration-500 hover:shadow-air-lg hover:-translate-y-1 block relative overflow-hidden bg-white`}>
+    const cardContent = (
+        <>
             {/* Themed Background Accent */}
             <div className={`absolute top-0 right-0 w-48 h-48 ${colorStyles[color].split(' ')[0]} rounded-full -mr-24 -mt-24 opacity-40 blur-3xl group-hover:scale-150 transition-transform duration-700`} />
 
@@ -122,10 +135,26 @@ function UserCard({ href, title, description, icon, tag, color }: {
                 </div>
 
                 <div className="mt-auto flex items-center gap-3 font-bold text-sm uppercase tracking-wider group-hover:gap-4 transition-all pt-8 border-t border-slate-100">
-                    <span>Open Hub</span>
+                    <span>{isExternal ? 'Open LMS' : 'Open Hub'}</span>
                     <HiOutlineArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
                 </div>
             </div>
+        </>
+    );
+
+    const cardClassName = `group ${colorStyles[color]} border rounded-[2.5rem] p-10 transition-all duration-500 hover:shadow-air-lg hover:-translate-y-1 block relative overflow-hidden bg-white`;
+
+    if (isExternal) {
+        return (
+            <a href={href} target="_blank" rel="noopener noreferrer" className={cardClassName}>
+                {cardContent}
+            </a>
+        );
+    }
+
+    return (
+        <Link href={href} className={cardClassName}>
+            {cardContent}
         </Link>
     );
 }

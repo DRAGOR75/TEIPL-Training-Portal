@@ -207,6 +207,7 @@ function getUserTabs(userId?: string): NavTab[] {
         { id: 'calendar', label: 'Training Calendar', href: '/calendar', icon: HiOutlineCalendarDays },
         { id: 'tni', label: 'My Training Dashboard', href: `/tni/${userId}`, icon: HiOutlineClipboardDocumentList },
         { id: 'troubleshoot', label: 'Troubleshooting Library', href: '/troubleshoot', icon: HiOutlineWrench },
+        { id: 'lms', label: 'LMS Portal', href: 'https://academythriveni.com', icon: HiOutlineBookOpen, isExternal: true },
     ];
 }
 

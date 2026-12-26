@@ -57,10 +57,10 @@ export default async function EmployeeCalendarPage() {
         .sort((a, b) => new Date(a.proposedStartDate).getTime() - new Date(b.proposedStartDate).getTime());
 
     return (
-        <main className="min-h-screen bg-slate-50 py-12 px-6">
+        <main className="min-h-screen bg-slate-50 py-6 sm:py-12 px-3 sm:px-6">
             <div className="max-w-[1600px] mx-auto">
-                <div className="mb-10">
-                    <h1 className="text-4xl font-black text-slate-900 tracking-tight uppercase mb-3 italic">Training <span className="text-emerald-600">Calendar</span> </h1>
+                <div className="mb-6 sm:mb-10">
+                    <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight uppercase mb-2 sm:mb-3 italic">Training <span className="text-emerald-600">Calendar</span> </h1>
 
                 </div>
 

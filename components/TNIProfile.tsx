@@ -590,18 +590,18 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
     }
 
     return (
-        <div className="w-full bg-white p-6 border border-slate-200 rounded-3xl shadow-sm flex flex-col gap-5">
+        <div className="w-full bg-white p-4 sm:p-6 border border-slate-200 rounded-2xl sm:rounded-3xl shadow-sm flex flex-col gap-4 sm:gap-5">
             {/* Header Row */}
             <div
-                className="flex justify-between items-center border-b border-slate-200 pb-3 cursor-pointer group"
+                className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3 cursor-pointer group"
                 onClick={() => setIsExpanded(!isExpanded)}
             >
-                <div className="flex items-center gap-2">
-                    <h2 className="text-xl font-black text-slate-900 tracking-tight uppercase flex items-center gap-2 group-hover:text-blue-600 transition-colors">
+                <div className="flex items-center gap-2 min-w-0">
+                    <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight uppercase flex items-center gap-2 group-hover:text-blue-600 transition-colors">
                         <HiOutlineIdentification size={20} className="text-thriveni-blue shrink-0" />
                         Employee Profile
                     </h2>
-                    <div className="text-slate-400 group-hover:text-blue-600 transition-colors ml-2">
+                    <div className="text-slate-400 group-hover:text-blue-600 transition-colors ml-1 sm:ml-2 shrink-0">
                         {isExpanded ? <HiOutlineChevronUp size={20} /> : <HiOutlineChevronDown size={20} />}
                     </div>
                 </div>
@@ -611,7 +611,7 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
                             e.stopPropagation();
                             setIsEditing(true);
                         }}
-                        className="flex items-center gap-1.5 bg-white text-slate-700 border border-slate-200 px-4 py-2 rounded-xl font-bold hover:bg-slate-50 transition text-xs cursor-pointer shadow-sm shadow-slate-100"
+                        className="flex items-center gap-1.5 bg-white text-slate-700 border border-slate-200 px-3 sm:px-4 py-2 rounded-xl font-bold hover:bg-slate-50 transition text-xs cursor-pointer shadow-sm shadow-slate-100 shrink-0"
                     >
                         <HiOutlinePencil size={12} className="text-slate-500" />
                         <span>Edit Profile</span>
@@ -620,25 +620,25 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
             </div>
 
             {employeeView && (
-                <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200/60 rounded-xl px-4 py-2.5 font-bold">
+                <div className="text-[11px] sm:text-xs leading-relaxed text-amber-700 bg-amber-50 border border-amber-200/60 rounded-xl px-3 sm:px-4 py-2.5 font-bold break-words">
                     Note:*This information is  only used  for  training purposes .
                     <br />
-                    *If you find any discrepancies in your profile please mail <span className="font-bold text-slate-900">cyn@thriveni.com, bvg@thriveni.com</span>, from your official mail id to update your details
+                    *If you find any discrepancies in your profile please mail <span className="font-bold text-slate-900 break-all sm:break-normal">cyn@thriveni.com, bvg@thriveni.com</span>, from your official mail id to update your details
                 </div>
             )}
 
             {isExpanded && (
                 <>
                     {/* Beautiful Profile Summary Card */}
-                    <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 bg-slate-50/50 p-5 rounded-2xl border border-slate-100">
+                    <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3.5 sm:gap-5 bg-slate-50/50 p-4 sm:p-5 rounded-2xl border border-slate-100">
                         {/* Initials Avatar */}
-                        <div className="w-16 h-16 bg-blue-50 text-blue-600 font-black rounded-2xl flex items-center justify-center text-xl shrink-0 shadow-sm border border-blue-100">
+                        <div className="w-14 h-14 sm:w-16 sm:h-16 bg-blue-50 text-blue-600 font-black rounded-2xl flex items-center justify-center text-lg sm:text-xl shrink-0 shadow-sm border border-blue-100">
                             {initials}
                         </div>
 
                         {/* Name & Primary organizational info */}
-                        <div className="flex-1 text-center sm:text-left min-w-0">
-                            <h3 className="text-lg font-black text-slate-900 uppercase tracking-tight block truncate">
+                        <div className="flex-1 w-full text-center sm:text-left min-w-0">
+                            <h3 className="text-base sm:text-lg font-black text-slate-900 uppercase tracking-tight block break-words sm:truncate">
                                 {employee.name || 'Not Set'}
                             </h3>
                             <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 mt-1.5 text-xs text-slate-500 font-medium">
@@ -647,7 +647,7 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
                                     {employee.id}
                                 </span>
                                 <span className="hidden sm:inline text-slate-300">•</span>
-                                <span className="flex items-center justify-center sm:justify-start gap-1">
+                                <span className="flex items-center justify-center sm:justify-start gap-1 min-w-0 break-all sm:break-normal">
                                     <HiOutlineEnvelope className="shrink-0" size={14} />
                                     {employee.email || 'Email Not Set'}
                                 </span>
@@ -656,95 +656,95 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
                     </div>
 
                     {/* Detailed Profile Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4">
                         {/* Designation */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineBriefcase className="text-blue-600" size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Designation</span>
-                                <span className="text-xs font-bold text-slate-900 block truncate" title={employee.designation || 'Not Set'}>{employee.designation || 'Not Set'}</span>
+                                <span className="text-xs font-bold text-slate-900 block break-words sm:truncate" title={employee.designation || 'Not Set'}>{employee.designation || 'Not Set'}</span>
                             </div>
                         </div>
 
                         {/* Mobile Number */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-emerald-600 rounded-xl shrink-0">
                                 <HiOutlinePhone className="text-amber-600" size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Mobile Number</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.mobile || 'Not Set'}>{employee.mobile || 'Not Set'}</span>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.mobile || 'Not Set'}>{employee.mobile || 'Not Set'}</span>
                             </div>
                         </div>
 
                         {/* Gender */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineUsers className="text-cyan-600" size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Gender</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.gender ? employee.gender.charAt(0) + employee.gender.slice(1).toLowerCase() : 'Not Set'}>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.gender ? employee.gender.charAt(0) + employee.gender.slice(1).toLowerCase() : 'Not Set'}>
                                     {employee.gender ? employee.gender.charAt(0) + employee.gender.slice(1).toLowerCase() : 'Not Set'}
                                 </span>
                             </div>
                         </div>
 
                         {/* Organization */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineBuildingOffice2 size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Organization</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.organization || 'Not Set'}>{employee.organization || 'Not Set'}</span>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.organization || 'Not Set'}>{employee.organization || 'Not Set'}</span>
                             </div>
                         </div>
 
                         {/* Department Group */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineUsers className="text-blue-600" size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Department Group</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.departmentGroup || 'Not Set'}>{employee.departmentGroup || 'Not Set'}</span>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.departmentGroup || 'Not Set'}>{employee.departmentGroup || 'Not Set'}</span>
                             </div>
                         </div>
 
                         {/* Department */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineBuildingOffice2 size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Department</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.department || 'Not Set'}>{employee.department || 'Not Set'}</span>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.department || 'Not Set'}>{employee.department || 'Not Set'}</span>
                             </div>
                         </div>
 
                         {/* Section / Department */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineBuildingOffice2 className="text-emerald-600" size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Section</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.sectionName || 'Not Set'}>{employee.sectionName || 'Not Set'}</span>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.sectionName || 'Not Set'}>{employee.sectionName || 'Not Set'}</span>
                             </div>
                         </div>
 
 
                         {/* Date of Joining */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineCalendar className="text-red-600" size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Date of Joining / Exp</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.doj ? new Date(employee.doj).toLocaleDateString() : 'Not Set'}>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.doj ? new Date(employee.doj).toLocaleDateString() : 'Not Set'}>
                                     {(() => {
                                         if (!employee.doj) return 'Not Set';
                                         const doj = new Date(employee.doj);
@@ -762,130 +762,130 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
                         </div>
 
                         {/* Date of Birth */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineCalendar className="text-purple-600" size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Date of Birth</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.dob ? new Date(employee.dob).toLocaleDateString() : 'Not Set'}>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.dob ? new Date(employee.dob).toLocaleDateString() : 'Not Set'}>
                                     {employee.dob ? new Date(employee.dob).toLocaleDateString() : 'Not Set'}
                                 </span>
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className={`p-2 rounded-xl shrink-0 ${employee.status?.toLowerCase() === 'active' ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
                                 <HiOutlineCheck size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Employment Status</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.status || 'Active'}>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.status || 'Active'}>
                                     {employee.status || 'Active'}
                                 </span>
                             </div>
                         </div>
 
                         {/* Grade / Level */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineShieldCheck className="text-yellow-600" size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Grade / Level</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.grade || 'Not Set'}>{employee.grade || 'Not Set'}</span>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.grade || 'Not Set'}>{employee.grade || 'Not Set'}</span>
                             </div>
                         </div>
 
                         {/* Emp Group M/NM/W */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineUsers size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Emp Group M/NM/W</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.employeeGrouupMNmw || 'Not Set'}>{employee.employeeGrouupMNmw || 'Not Set'}</span>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.employeeGrouupMNmw || 'Not Set'}>{employee.employeeGrouupMNmw || 'Not Set'}</span>
                             </div>
                         </div>
 
                         {/* Base Office Location */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineMapPin className="text-blue-600" size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Employee Region</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.location || 'Not Set'}>{employee.location || 'Not Set'}</span>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.location || 'Not Set'}>{employee.location || 'Not Set'}</span>
                             </div>
                         </div>
 
 
                         {/* Region */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineMap size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Location</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.region || 'Not Set'}>{employee.region || 'Not Set'}</span>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.region || 'Not Set'}>{employee.region || 'Not Set'}</span>
                             </div>
                         </div>
 
                         {/* Highest Qualification */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineIdentification size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Highest Qualification</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.highestQualification || 'Not Set'}>{employee.highestQualification || 'Not Set'}</span>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.highestQualification || 'Not Set'}>{employee.highestQualification || 'Not Set'}</span>
                             </div>
                         </div>
 
                         {/* Aadhar Number */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineIdentification size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Aadhar Number</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.aadharNumber || 'Not Set'}>{employee.aadharNumber || 'Not Set'}</span>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.aadharNumber || 'Not Set'}>{employee.aadharNumber || 'Not Set'}</span>
                             </div>
                         </div>
 
                         {/* On Roll / Contract */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineBriefcase size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">On Roll / Contract</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.onRollContract || 'Not Set'}>{employee.onRollContract || 'Not Set'}</span>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.onRollContract || 'Not Set'}>{employee.onRollContract || 'Not Set'}</span>
                             </div>
                         </div>
 
                         {/* Reporting Manager */}
-                        <div className="flex items-center gap-3.5 bg-slate-50/30 p-3.5 rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 bg-slate-50/30 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100/80 hover:bg-slate-50 hover:border-slate-200 transition duration-200">
                             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                                 <HiOutlineUserCircle className="text-green-600" size={18} />
                             </div>
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Reporting Manager</span>
-                                <span className="text-xs font-bold text-slate-800 block truncate" title={employee.managerName ? `${employee.managerName} ${employee.managerEmail ? `(${employee.managerEmail})` : ''}` : 'Not Set'}>
+                                <span className="text-xs font-bold text-slate-800 block break-words sm:truncate" title={employee.managerName ? `${employee.managerName} ${employee.managerEmail ? `(${employee.managerEmail})` : ''}` : 'Not Set'}>
                                     {employee.managerName || 'Not Set'}
                                 </span>
                                 {employee.managerId && (
-                                    <span className="text-[10px] text-slate-500 font-medium block truncate mt-0.5" title={employee.managerId}>
+                                    <span className="text-[10px] text-slate-500 font-medium block break-all sm:truncate mt-0.5" title={employee.managerId}>
                                         ID: {employee.managerId}
                                     </span>
                                 )}
                                 {employee.managerEmail && (
-                                    <span className="text-[10px] text-slate-500 font-medium block truncate mt-0.5" title={employee.managerEmail}>
+                                    <span className="text-[10px] text-slate-500 font-medium block break-all sm:truncate mt-0.5" title={employee.managerEmail}>
                                         {employee.managerEmail}
                                     </span>
                                 )}
                                 {employee.managerMobile && (
-                                    <span className="text-[10px] text-slate-500 font-medium block truncate mt-0.5" title={employee.managerMobile}>
+                                    <span className="text-[10px] text-slate-500 font-medium block break-all sm:truncate mt-0.5" title={employee.managerMobile}>
                                         {employee.managerMobile}
                                     </span>
                                 )}

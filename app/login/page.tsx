@@ -42,7 +42,7 @@ export default function LoginPage() {
 
                 // If user logged in using the default company password, force them to change it
                 if (needsPasswordChange) {
-                    window.location.href = "/change-password";
+                    window.location.replace("/change-password");
                     return;
                 }
 
@@ -53,14 +53,14 @@ export default function LoginPage() {
                     hostname.startsWith("troubleshoot");
 
                 if (isTroubleshootHost) {
-                    window.location.href = "/";
+                    window.location.replace("/");
                 } else if (role === "ADMIN") {
-                    window.location.href = "/admin";
+                    window.location.replace("/admin");
                 } else if (role === "TRAINER") {
-                    window.location.href = "/trainer";
+                    window.location.replace("/trainer");
                 } else {
                     // For employees, take them directly to the Employee Portal Dashboard (with tabs for TNI, Troubleshooting, Calendar)
-                    window.location.href = "/user-hub/dashboard";
+                    window.location.replace("/user-hub/dashboard");
                 }
             }
         } catch (err) {

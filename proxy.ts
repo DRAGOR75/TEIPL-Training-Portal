@@ -51,6 +51,13 @@ export default authProxy(async (req) => {
             return NextResponse.redirect(url);
         }
 
+        // Redirect away from /login if already authenticated
+        if (isAuth && pathname === '/login') {
+            const url = req.nextUrl.clone();
+            url.pathname = '/';
+            return NextResponse.redirect(url);
+        }
+
         if (!isStatic && !isAuthPage && !pathname.startsWith('/troubleshoot')) {
             // Block non-troubleshoot app routes on the subdomain
             const blockedPrefixes = ['/admin', '/trainer', '/join', '/tni', '/user-hub'];
@@ -64,6 +71,23 @@ export default authProxy(async (req) => {
             const url = req.nextUrl.clone();
             url.pathname = `/troubleshoot${pathname === '/' ? '' : pathname}`;
             return NextResponse.rewrite(url);
+        }
+    } else if (req.auth?.user) {
+        const role = (req.auth.user as any)?.role;
+        if (pathname === '/admin/login' && role === 'ADMIN') {
+            const url = req.nextUrl.clone();
+            url.pathname = '/admin';
+            return NextResponse.redirect(url);
+        }
+        if (pathname === '/trainer/login' && (role === 'TRAINER' || role === 'ADMIN')) {
+            const url = req.nextUrl.clone();
+            url.pathname = '/trainer';
+            return NextResponse.redirect(url);
+        }
+        if (pathname === '/login') {
+            const url = req.nextUrl.clone();
+            url.pathname = role === 'ADMIN' ? '/admin' : role === 'TRAINER' ? '/trainer' : '/user-hub/dashboard';
+            return NextResponse.redirect(url);
         }
     }
 
