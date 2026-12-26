@@ -129,7 +129,7 @@ export default function TroubleshootNavbar() {
                         <button
                             onClick={() => {
                                 setIsNavigating(true);
-                                window.location.href = '/feedback';
+                                window.location.href = '/troubleshoot/feedback';
                             }}
                             className="flex items-center gap-2 bg-slate-50 hover:bg-slate-100 text-slate-600 px-3 py-2 rounded-lg font-bold text-sm border border-slate-200 transition-colors group animate-pulse hover:animate-none"
                             title="Give Feedback"

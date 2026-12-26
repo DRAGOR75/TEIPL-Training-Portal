@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { HiOutlineMagnifyingGlass, HiOutlineChevronDown, HiOutlineXMark } from 'react-icons/hi2';
-import { searchEmployeesAction } from '@/app/actions/tni';
 
 type Employee = {
     id: string;
@@ -30,12 +29,13 @@ export default function EmployeeSearch({
     const [isOpen, setIsOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [results, setResults] = useState<Employee[]>([]);
+    const [initialResults, setInitialResults] = useState<Employee[]>([]);
     const [isSearching, setIsSearching] = useState(false);
     const [hasLoadedInitial, setHasLoadedInitial] = useState(false);
 
     const containerRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
-    const requestCounterRef = useRef(0);
+    const abortControllerRef = useRef<AbortController | null>(null);
 
     // Close dropdown when clicking outside
     useEffect(() => {
@@ -48,6 +48,22 @@ export default function EmployeeSearch({
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
+    // Prefetch initial 25 employees in background on mount so opening is instant
+    useEffect(() => {
+        const controller = new AbortController();
+        fetch('/api/employees/search', { signal: controller.signal })
+            .then((res) => (res.ok ? res.json() : []))
+            .then((data: Employee[]) => {
+                setInitialResults(data);
+                setResults(data);
+                setHasLoadedInitial(true);
+            })
+            .catch(() => {
+                // Ignore abort
+            });
+        return () => controller.abort();
+    }, []);
+
     // Focus input when opened
     useEffect(() => {
         if (isOpen && searchInputRef.current) {
@@ -55,32 +71,56 @@ export default function EmployeeSearch({
         }
     }, [isOpen]);
 
-    // Debounced server-side search when dropdown is open
+    // Debounced abortable search when dropdown is open
     useEffect(() => {
         if (!isOpen) return;
 
         const trimmed = searchQuery.trim();
-        if (!trimmed && hasLoadedInitial) return;
+        if (!trimmed) {
+            if (hasLoadedInitial) {
+                setResults(initialResults);
+                setIsSearching(false);
+                return;
+            }
+        }
 
-        const delay = trimmed ? 200 : 0;
+        const delay = trimmed ? 150 : 0;
+        if (trimmed) setIsSearching(true);
+
         const timer = setTimeout(async () => {
-            const reqId = ++requestCounterRef.current;
+            abortControllerRef.current?.abort();
+            const controller = new AbortController();
+            abortControllerRef.current = controller;
+
             setIsSearching(true);
             try {
-                const data = await searchEmployeesAction(trimmed);
-                if (requestCounterRef.current === reqId) {
+                const url = trimmed
+                    ? `/api/employees/search?q=${encodeURIComponent(trimmed)}`
+                    : '/api/employees/search';
+                const res = await fetch(url, { signal: controller.signal });
+                if (res.ok) {
+                    const data: Employee[] = await res.json();
                     setResults(data);
-                    if (!trimmed) setHasLoadedInitial(true);
+                    if (!trimmed) {
+                        setInitialResults(data);
+                        setHasLoadedInitial(true);
+                    }
+                }
+            } catch (err: any) {
+                if (err?.name !== 'AbortError') {
+                    console.error('Employee search failed:', err);
                 }
             } finally {
-                if (requestCounterRef.current === reqId) {
+                if (!controller.signal.aborted) {
                     setIsSearching(false);
                 }
             }
         }, delay);
 
-        return () => clearTimeout(timer);
-    }, [isOpen, searchQuery, hasLoadedInitial]);
+        return () => {
+            clearTimeout(timer);
+        };
+    }, [isOpen, searchQuery, hasLoadedInitial, initialResults]);
 
     const handleSelect = (val: string) => {
         setIsOpen(false);
@@ -115,8 +155,8 @@ export default function EmployeeSearch({
             : null;
 
     return (
-        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 mb-8">
-            <h2 className="text-xl font-black text-slate-900 tracking-tight uppercase mb-4">
+        <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200 mb-6 sm:mb-8">
+            <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight uppercase mb-3 sm:mb-4">
                 Employee TNI Search
             </h2>
             <div className="relative w-full" ref={containerRef}>
@@ -184,8 +224,9 @@ export default function EmployeeSearch({
                     <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-xl shadow-xl max-h-72 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
                         <div className="p-1.5 space-y-0.5">
                             {isSearching && (
-                                <div className="px-3 py-2 text-xs text-slate-400 font-medium">
-                                    Searching employees...
+                                <div className="px-3 py-2 space-y-1.5 animate-pulse">
+                                    <div className="h-4 bg-slate-100 rounded w-3/4" />
+                                    <div className="h-4 bg-slate-100 rounded w-1/2" />
                                 </div>
                             )}
 
@@ -195,7 +236,7 @@ export default function EmployeeSearch({
                                 </div>
                             )}
 
-                            {results.map((emp) => {
+                            {!isSearching && results.map((emp) => {
                                 const selected = String(currentEmpId) === String(emp.id);
                                 return (
                                     <div

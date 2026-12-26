@@ -61,7 +61,7 @@ export default function TroubleshootReport({ products }: TroubleshootReportProps
 
     // Telemetry: Log initial page view
     useEffect(() => {
-        logTroubleshootingVisit({ path: '/' }).catch(() => {});
+        logTroubleshootingVisit({ path: '/' }).catch(() => { });
     }, []);
 
     const toggleStep = (index: number) => {
@@ -91,7 +91,7 @@ export default function TroubleshootReport({ products }: TroubleshootReportProps
             path: `/product/${id}`,
             productId: id,
             productName: matchedProduct?.name
-        }).catch(() => {});
+        }).catch(() => { });
 
         try {
             const { success, data } = await getFaultsForProduct(id);
@@ -126,7 +126,7 @@ export default function TroubleshootReport({ products }: TroubleshootReportProps
             productName: matchedProduct?.name,
             faultId: productFaultId,
             faultName: matchedFault?.fault?.name
-        }).catch(() => {});
+        }).catch(() => { });
 
         try {
             const { success, data } = await getCausesForFault(productFaultId);
@@ -149,7 +149,7 @@ export default function TroubleshootReport({ products }: TroubleshootReportProps
     const handleFeedbackNav = () => {
         setIsNavigating(true);
         // Navigate to feedback page after showing spinner
-        window.location.href = '/feedback';
+        window.location.href = '/troubleshoot/feedback';
     };
 
     return (

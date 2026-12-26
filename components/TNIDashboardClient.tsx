@@ -191,7 +191,50 @@ export default function TNIDashboardClient({
                                     No training history records found.
                                 </div>
                             ) : (
-                                <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
+                                <>
+                                    {/* Mobile Card View */}
+                                    <div className="md:hidden space-y-2">
+                                        {trainingHistory.map((record: any, idx: number) => (
+                                            <div key={record.id} className="border border-slate-200 rounded-xl p-2.5 bg-slate-50/40 space-y-1.5">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">#{idx + 1} • {record.progCategory || 'Training'}</span>
+                                                        <h4 className="text-[13px] font-bold text-slate-900 leading-snug break-words mt-0.5">
+                                                            {record.altProgramName || record.programName}
+                                                        </h4>
+                                                        {record.subjectCode && (
+                                                            <span className="block text-[11px] text-slate-500 font-medium mt-0.5">Code: {record.subjectCode}</span>
+                                                        )}
+                                                    </div>
+                                                    <span className="inline-flex px-2.5 py-0.5 rounded-xl text-[10px] font-bold bg-blue-50 text-blue-600 border border-blue-100 shrink-0">
+                                                        Completed
+                                                    </span>
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-slate-200/70 text-[11px]">
+                                                    <div>
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Schedule</span>
+                                                        <span className="font-semibold text-slate-700">
+                                                            {new Date(record.startDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                                            {record.endDate && new Date(record.startDate).getTime() !== new Date(record.endDate).getTime() && (
+                                                                <span className="text-slate-400 font-medium"> to {new Date(record.endDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                                                            )}
+                                                        </span>
+                                                    </div>
+                                                    <div>
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Duration</span>
+                                                        <span className="font-medium text-slate-700">{record.trainingDays ? `${record.trainingDays} Days` : '-'}</span>
+                                                    </div>
+                                                    <div className="col-span-2">
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Training Region</span>
+                                                        <span className="font-medium text-slate-700 break-words">{record.location || record.region || '-'}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Desktop Table View */}
+                                    <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
                                     <table className="w-full text-xs text-left border-collapse">
                                         <thead>
                                             <tr className="bg-slate-50 border-b border-slate-200">
@@ -233,6 +276,7 @@ export default function TNIDashboardClient({
                                         </tbody>
                                     </table>
                                 </div>
+                                </>
                             )}
                         </div>
                     )}
@@ -266,7 +310,63 @@ export default function TNIDashboardClient({
                                     No test records found.
                                 </div>
                             ) : (
-                                <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
+                                <>
+                                    {/* Mobile Card View */}
+                                    <div className="md:hidden space-y-2">
+                                        {testRecords.map((rec: any, idx: number) => (
+                                            <div key={rec.id} className="border border-slate-200 rounded-xl p-2.5 bg-slate-50/40 space-y-1.5">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">#{idx + 1}</span>
+                                                        <h4 className="text-[13px] font-bold text-slate-900 leading-snug break-words mt-0.5">
+                                                            {rec.altSubjectName || rec.subjectName || 'Assessment'}
+                                                        </h4>
+                                                        {rec.subjectId && (
+                                                            <span className="block text-[11px] text-slate-500 font-medium mt-0.5">Code: {rec.subjectId}</span>
+                                                        )}
+                                                    </div>
+                                                    {rec.qualified === true ? (
+                                                        <span className="inline-flex px-2.5 py-0.5 rounded-xl text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                                                            Qualified
+                                                        </span>
+                                                    ) : rec.qualified === false ? (
+                                                        <span className="inline-flex px-2.5 py-0.5 rounded-xl text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
+                                                            Not Qualified
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex px-2.5 py-0.5 rounded-xl text-[10px] font-bold bg-slate-50 text-slate-600 border border-slate-200 shrink-0">
+                                                            Recorded
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-slate-200/70 text-[11px]">
+                                                    <div>
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Test Date</span>
+                                                        <span className="font-semibold text-slate-700">
+                                                            {rec.testDate ? new Date(rec.testDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : (rec.month && rec.year ? `${rec.month} ${rec.year}` : '-')}
+                                                        </span>
+                                                    </div>
+                                                    <div>
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Marks</span>
+                                                        <span className="font-bold text-slate-800">
+                                                            {rec.obtainedMarks != null || rec.maxMarks != null
+                                                                ? `${rec.obtainedMarks ?? '-'} / ${rec.maxMarks ?? '-'}`
+                                                                : '-'}
+                                                        </span>
+                                                    </div>
+                                                    <div className="col-span-2">
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Mode / Facilitator</span>
+                                                        <span className="font-medium text-slate-600 break-words">
+                                                            {[rec.trainingMode, rec.facilitator].filter(Boolean).join(' • ') || '-'}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Desktop Table View */}
+                                    <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
                                     <table className="w-full text-xs text-left border-collapse">
                                         <thead>
                                             <tr className="bg-slate-50 border-b border-slate-200">
@@ -319,6 +419,7 @@ export default function TNIDashboardClient({
                                         </tbody>
                                     </table>
                                 </div>
+                                </>
                             )}
                         </div>
                     )}
@@ -352,7 +453,63 @@ export default function TNIDashboardClient({
                                     No LMS records found.
                                 </div>
                             ) : (
-                                <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
+                                <>
+                                    {/* Mobile Card View */}
+                                    <div className="md:hidden space-y-2">
+                                        {lmsRecords.map((rec: any, idx: number) => (
+                                            <div key={rec.id} className="border border-slate-200 rounded-xl p-2.5 bg-slate-50/40 space-y-1.5">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">#{idx + 1}</span>
+                                                        <h4 className="text-[13px] font-bold text-slate-900 leading-snug break-words mt-0.5">
+                                                            {rec.altCourseName || rec.courseName || 'LMS Course'}
+                                                        </h4>
+                                                        {rec.courseId && (
+                                                            <span className="block text-[11px] text-slate-500 font-medium mt-0.5">Code: {rec.courseId}</span>
+                                                        )}
+                                                    </div>
+                                                    {(rec.qualified === true || (rec.qualified !== false && Boolean(rec.completionDate))) ? (
+                                                        <span className="inline-flex px-2.5 py-0.5 rounded-xl text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                                                            Completed
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex px-2.5 py-0.5 rounded-xl text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
+                                                            Not Completed
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-slate-200/70 text-[11px]">
+                                                    <div>
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Completion Date</span>
+                                                        <span className="font-semibold text-slate-700">
+                                                            {rec.completionDate
+                                                                ? new Date(rec.completionDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                                                                : rec.enrollmentDate
+                                                                    ? `Enrolled: ${new Date(rec.enrollmentDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`
+                                                                    : (rec.month && rec.year ? `${rec.month} ${rec.year}` : '-')}
+                                                        </span>
+                                                    </div>
+                                                    <div>
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Marks</span>
+                                                        <span className="font-bold text-slate-800">
+                                                            {rec.obtainedMarks != null || rec.maxMarks != null
+                                                                ? `${rec.obtainedMarks ?? '-'} / ${rec.maxMarks ?? '-'}`
+                                                                : '-'}
+                                                        </span>
+                                                    </div>
+                                                    <div className="col-span-2">
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Mode / Facilitator</span>
+                                                        <span className="font-medium text-slate-600 break-words">
+                                                            {[rec.trainingMode, rec.facilitator].filter(Boolean).join(' • ') || '-'}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Desktop Table View */}
+                                    <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
                                     <table className="w-full text-xs text-left border-collapse">
                                         <thead>
                                             <tr className="bg-slate-50 border-b border-slate-200">
@@ -405,6 +562,7 @@ export default function TNIDashboardClient({
                                         </tbody>
                                     </table>
                                 </div>
+                                </>
                             )}
                         </div>
                     )}
@@ -439,7 +597,84 @@ export default function TNIDashboardClient({
                                     No active training needs found.
                                 </div>
                             ) : (
-                                <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
+                                <>
+                                    {/* Mobile Card View */}
+                                    <div className="md:hidden space-y-2">
+                                        {activeNominations.map((nom: any, idx: number) => {
+                                            const isRejected = nom.managerApprovalStatus === 'Rejected' || nom.status === 'Rejected';
+                                            const mgrLabel = isRejected ? 'Rejected' : (nom.managerApprovalStatus === 'Approved' ? 'Approved' : 'Pending');
+                                            const mgrBadgeClass = isRejected
+                                                ? 'text-rose-600 bg-rose-50 border border-rose-100 rounded-xl'
+                                                : (mgrLabel === 'Pending' ? 'text-amber-600 bg-amber-50 border border-amber-100 rounded-xl' : 'text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-xl');
+
+                                            return (
+                                                <div key={nom.id} className="border border-slate-200 rounded-xl p-2.5 bg-slate-50/40 space-y-1.5">
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <div className="min-w-0">
+                                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                                                #{idx + 1} • {nom.program?.category || '-'}
+                                                            </span>
+                                                            <h4 className="text-[13px] font-bold text-slate-900 leading-snug break-words mt-0.5">
+                                                                {nom.program?.name || 'Unknown Program'}
+                                                            </h4>
+                                                        </div>
+                                                        <span className={`inline-flex px-2.5 py-0.5 font-bold text-[10px] shrink-0 ${getStatusClass(nom)}`}>
+                                                            {getStatusText(nom)}
+                                                        </span>
+                                                    </div>
+
+                                                    {nom.justification && (
+                                                        <p className="text-xs text-slate-600 italic bg-white border border-slate-200/70 rounded-xl p-2.5 break-words">
+                                                            {nom.justification}
+                                                        </p>
+                                                    )}
+
+                                                    <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-slate-200/70 text-[11px]">
+                                                        <div>
+                                                            <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Manager Approval</span>
+                                                            <span className={`inline-flex px-2.5 py-0.5 font-bold text-[10px] ${mgrBadgeClass}`}>
+                                                                {mgrLabel}
+                                                            </span>
+                                                            {isRejected && nom.managerRejectionReason && (
+                                                                <span className="text-[10px] text-rose-500 font-bold block mt-1 break-words">
+                                                                    Reason: {nom.managerRejectionReason}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <div>
+                                                            <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Submitted</span>
+                                                            <span className="text-slate-600 font-semibold">
+                                                                {new Date(nom.createdAt).toLocaleDateString(undefined, {
+                                                                    month: 'short', day: 'numeric', year: 'numeric'
+                                                                })}
+                                                            </span>
+                                                            {getStatusText(nom) === 'Scheduled' && (nom.batch?.trainingSession?.startDate || nom.batch?.proposedStartDate) && (
+                                                                <span className="text-[10px] text-slate-500 font-medium block mt-0.5">
+                                                                    On: {new Date(nom.batch.trainingSession?.startDate || nom.batch.proposedStartDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+
+                                                    {isTrainerView && (
+                                                        <div className="pt-2 border-t border-slate-200/70 flex justify-end">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleMarkInactive(nom.id)}
+                                                                disabled={isPending}
+                                                                className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                                                            >
+                                                                <HiOutlineXMark size={14} /> Mark as Inactive
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Desktop Table View */}
+                                    <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-sm">
                                     <table className="w-full text-xs text-left border-collapse">
                                         <thead>
                                             <tr className="bg-slate-50 border-b border-slate-200">
@@ -516,6 +751,7 @@ export default function TNIDashboardClient({
                                         </tbody>
                                     </table>
                                 </div>
+                                </>
                             )}
                         </div>
                     )}

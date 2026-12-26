@@ -346,6 +346,7 @@ export async function updateEmployeeProfile(empId: string, data: {
         });
 
         updateTag(`employee-${empId}`);
+        updateTag('employees-search');
         if (data.newId && data.newId !== empId) {
             updateTag(`employee-${data.newId}`);
             revalidatePath(`/tni/${data.newId}`);
@@ -497,6 +498,7 @@ export async function submitTNINomination(formData: FormData) {
         }
 
         updateTag(`employee-${empId}`);
+        updateTag('employees-search');
         revalidateTag('manager-approval', 'max');
         revalidateTag('tni-reports', 'max');
     } catch (error) {

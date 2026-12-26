@@ -42,6 +42,7 @@ export default function LocationGanttCalendar({ programs, sessions, trainers, lo
     };
 
     const [modalState, setModalState] = useState<{ locationName: string, dateStr: string } | null>(null);
+    const [mobileView, setMobileView] = useState<'agenda' | 'grid'>('agenda');
     const scrollLock = useRef(false);
 
     // Month Navigation
@@ -137,42 +138,129 @@ export default function LocationGanttCalendar({ programs, sessions, trainers, lo
         });
     };
 
+    const monthLocationAgenda = activeLocations
+        .map((location, index) => {
+            const monthSessions = sessions
+                .filter(s => {
+                    if (!getBarStyles(s, 0)) return false;
+                    if (location.name === 'Unassigned') {
+                        return !s.location || s.location === 'Unassigned' || s.location === 'TBD';
+                    }
+                    return s.location?.trim() === location.name;
+                })
+                .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+            const colorClass = location.name === 'Unassigned'
+                ? 'from-slate-400 to-slate-500'
+                : locationColors[index % locationColors.length];
+            return { location, monthSessions, colorClass };
+        })
+        .filter(item => item.monthSessions.length > 0);
+
     return (
-        <div className="bg-white border border-slate-200 rounded-3xl shadow-xl overflow-hidden flex flex-col h-[calc(100vh-280px)] min-h-[500px]">
+        <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden flex flex-col md:h-[calc(100vh-280px)] md:min-h-[500px]">
 
             {/* Toolbar */}
-            <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200 bg-slate-50 shrink-0">
-                <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600 shadow-sm">
-                        <HiOutlineMapPin size={24} />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-200 bg-slate-50 shrink-0">
+                <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600 shadow-sm shrink-0">
+                        <HiOutlineMapPin size={22} />
                     </div>
-                    <div>
-                        <h2 className="text-xl font-black text-slate-800 tracking-tight">Calander</h2>
-                        <p className="text-sm font-medium text-slate-500">Master schedule and availability for training venues</p>
+                    <div className="min-w-0">
+                        <h2 className="text-lg sm:text-xl font-black text-slate-800 tracking-tight truncate">Location Schedule</h2>
+                        <p className="text-xs sm:text-sm font-medium text-slate-500 truncate">Master schedule and availability for training venues</p>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3">
-                    <button onClick={goToday} className="px-4 py-2 bg-white border border-slate-300 text-slate-700 font-bold text-sm rounded-xl hover:bg-slate-50 transition-colors shadow-sm">
-                        Today
-                    </button>
-                    <div className="flex items-center bg-white border border-slate-300 rounded-xl shadow-sm p-1">
-                        <button onClick={prevMonth} className="p-2 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors">
-                            <HiOutlineChevronLeft size={18} />
+                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
+                    <div className="flex items-center gap-2">
+                        <button onClick={goToday} className="px-3 sm:px-4 py-1.5 sm:py-2 bg-white border border-slate-300 text-slate-700 font-bold text-xs sm:text-sm rounded-xl hover:bg-slate-50 transition-colors shadow-sm">
+                            Today
                         </button>
-                        <span className="min-w-[140px] text-center font-black text-slate-800 tracking-wide">
-                            {currentDate.toLocaleDateString('default', { month: 'long', year: 'numeric' })}
-                        </span>
-                        <button onClick={nextMonth} className="p-2 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors">
-                            <HiOutlineChevronRight size={18} />
+                        <div className="flex items-center bg-white border border-slate-300 rounded-xl shadow-sm p-0.5 sm:p-1">
+                            <button onClick={prevMonth} className="p-1.5 sm:p-2 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors">
+                                <HiOutlineChevronLeft size={16} />
+                            </button>
+                            <span className="min-w-[110px] sm:min-w-[140px] text-center font-black text-slate-800 tracking-wide text-xs sm:text-sm">
+                                {currentDate.toLocaleDateString('default', { month: 'long', year: 'numeric' })}
+                            </span>
+                            <button onClick={nextMonth} className="p-1.5 sm:p-2 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors">
+                                <HiOutlineChevronRight size={16} />
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Mobile Agenda/Grid Toggle */}
+                    <div className="md:hidden inline-flex bg-slate-200/70 p-0.5 rounded-xl border border-slate-200">
+                        <button
+                            type="button"
+                            onClick={() => setMobileView('agenda')}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${mobileView === 'agenda' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600'}`}
+                        >
+                            Agenda
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setMobileView('grid')}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${mobileView === 'grid' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600'}`}
+                        >
+                            Grid
                         </button>
                     </div>
                 </div>
             </div>
 
+            {/* Mobile Agenda View */}
+            {mobileView === 'agenda' && (
+                <div className="md:hidden p-4 space-y-3 bg-slate-50">
+                    {monthLocationAgenda.length === 0 ? (
+                        <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500 font-semibold">
+                            No sessions scheduled for {currentDate.toLocaleDateString('default', { month: 'long', year: 'numeric' })}.
+                        </div>
+                    ) : (
+                        monthLocationAgenda.map(({ location, monthSessions, colorClass }) => (
+                            <div key={location.id} className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-2.5">
+                                <div
+                                    className="flex items-center justify-between gap-2 cursor-pointer"
+                                    onClick={() => onLocationSelect?.(selectedLocation === location.name ? null : location.name)}
+                                >
+                                    <h3 className={`text-sm font-black ${selectedLocation === location.name ? 'text-indigo-700' : 'text-slate-800'}`}>
+                                        {location.name}
+                                    </h3>
+                                    <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">
+                                        {monthSessions.length} Session{monthSessions.length > 1 ? 's' : ''}
+                                    </span>
+                                </div>
+                                <div className="space-y-2">
+                                    {monthSessions.map(session => (
+                                        <div
+                                            key={session.id}
+                                            onClick={() => {
+                                                if (!readOnly) window.open(`/admin/sessions/${session.id}/manage`, '_blank');
+                                            }}
+                                            className={`bg-gradient-to-r ${colorClass} rounded-xl p-3 text-white shadow-sm ${!readOnly ? 'cursor-pointer active:scale-[0.99] transition-transform' : ''}`}
+                                        >
+                                            <div className="font-black text-xs leading-snug">
+                                                {session.altProgramName || session.programName}
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-[11px] text-white/90 font-semibold">
+                                                <span>
+                                                    {new Date(session.startDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} - {new Date(session.endDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                                                </span>
+                                                {session.trainerName && <span>• {session.trainerName}</span>}
+                                                {session.status && <span>• {session.status}</span>}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ))
+                    )}
+                </div>
+            )}
+
             {/* Gantt Container (Scrollable horizontally and vertically) */}
             <div
-                className="flex-1 overflow-y-auto overflow-x-hidden bg-slate-50 relative custom-scrollbar"
+                className={`${mobileView === 'grid' ? 'flex-1 min-h-[420px]' : 'hidden md:block md:flex-1'} overflow-auto bg-slate-50 relative custom-scrollbar`}
                 onWheel={handleWheel}
             >
                 <div className="min-w-[800px] flex flex-col">
@@ -180,8 +268,8 @@ export default function LocationGanttCalendar({ programs, sessions, trainers, lo
                     {/* Header Row (Days) */}
                     <div className="flex sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
                         {/* Y-Axis Label Area */}
-                        <div className="w-[180px] shrink-0 border-r border-slate-200 p-4 flex items-center bg-slate-50 sticky left-0 z-30">
-                            <span className="text-xs font-black uppercase text-slate-400 tracking-widest">Location Name</span>
+                        <div className="w-[115px] sm:w-[180px] shrink-0 border-r border-slate-200 p-2.5 sm:p-4 flex items-center bg-slate-50 sticky left-0 z-30">
+                            <span className="text-[10px] sm:text-xs font-black uppercase text-slate-400 tracking-widest">Location Name</span>
                         </div>
                         {/* X-Axis Days */}
                         <div className="flex-1 flex relative">
@@ -244,7 +332,7 @@ export default function LocationGanttCalendar({ programs, sessions, trainers, lo
                                 <div key={location.id} className="flex border-b border-slate-200 bg-white hover:bg-slate-50/50 transition-colors group" style={{ minHeight: `${rowHeight}px` }}>
                                     {/* Y-Axis Location Name */}
                                     <div
-                                        className={`w-[180px] shrink-0 border-r border-slate-200 p-4 sticky left-0 z-10 group-hover:bg-slate-50/80 transition-colors cursor-pointer flex flex-col justify-center ${selectedLocation === location.name ? 'bg-indigo-50 border-indigo-200 shadow-inner' : 'bg-white'}`}
+                                        className={`w-[115px] sm:w-[180px] shrink-0 border-r border-slate-200 p-2.5 sm:p-4 sticky left-0 z-10 group-hover:bg-slate-50/80 transition-colors cursor-pointer flex flex-col justify-center ${selectedLocation === location.name ? 'bg-indigo-50 border-indigo-200 shadow-inner' : 'bg-white'}`}
                                         onClick={() => {
                                             if (onLocationSelect) {
                                                 onLocationSelect(selectedLocation === location.name ? null : location.name);

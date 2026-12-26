@@ -39,11 +39,11 @@ export default function StaffLoginPage() {
                 const role = session?.user?.role;
 
                 if (role === "ADMIN") {
-                    window.location.href = "/admin";
+                    window.location.replace("/admin");
                 } else if (role === "TRAINER") {
-                    window.location.href = "/trainer";
+                    window.location.replace("/trainer");
                 } else {
-                    window.location.href = "/";
+                    window.location.replace("/");
                 }
             }
         } catch (err) {

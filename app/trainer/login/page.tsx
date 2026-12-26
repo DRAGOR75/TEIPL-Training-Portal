@@ -37,7 +37,7 @@ export default function TrainerLoginPage() {
                 const role = session?.user?.role;
 
                 if (role === "TRAINER" || role === "ADMIN") {
-                    window.location.href = "/trainer";
+                    window.location.replace("/trainer");
                 } else {
                     setError("Access restricted. This portal is for Trainers only.");
                     setLoading(false);
