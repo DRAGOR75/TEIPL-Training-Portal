@@ -72,10 +72,12 @@ export default async function UserHubDashboardPage() {
                     {/* Card 4: LMS Portal - Indigo */}
                     <UserCard
                         href="https://academythriveni.com"
-                        title="LMS Portal"
-                        description="Access online courses, learning modules, and assessments on the Thriveni LMS."
+                        title="Self Learning Portal (LMS)"
+                        description="Access Self learning courses, learning modules, and assessments on the Thriveni LMS."
+                        urlLabel="academythriveni.com"
+                        caution="Requires separate login credentials."
                         icon={<HiOutlineComputerDesktop size={32} />}
-                        tag="E-Learning"
+                        tag="Self-Learning"
                         color="indigo"
                         isExternal
                     />
@@ -94,7 +96,7 @@ export default async function UserHubDashboardPage() {
     );
 }
 
-function UserCard({ href, title, description, icon, tag, color, isExternal }: {
+function UserCard({ href, title, description, icon, tag, color, isExternal, urlLabel, caution }: {
     href: string;
     title: string;
     description: string;
@@ -102,6 +104,8 @@ function UserCard({ href, title, description, icon, tag, color, isExternal }: {
     tag: string;
     color: 'blue' | 'red' | 'emerald' | 'indigo';
     isExternal?: boolean;
+    urlLabel?: string;
+    caution?: string;
 }) {
     const colorStyles = {
         blue: 'bg-blue-50 border-blue-100 text-blue-600 hover:border-blue-500 hover:shadow-blue-900/5',
@@ -116,8 +120,8 @@ function UserCard({ href, title, description, icon, tag, color, isExternal }: {
             <div className={`absolute top-0 right-0 w-48 h-48 ${colorStyles[color].split(' ')[0]} rounded-full -mr-24 -mt-24 opacity-40 blur-3xl group-hover:scale-150 transition-transform duration-700`} />
 
             <div className="relative z-10 flex flex-col h-full">
-                <div className="flex items-center justify-between mb-10">
-                    <div className="w-16 h-16 rounded-2xl bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
+                <div className="flex items-center justify-between mb-5 sm:mb-6">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform">
                         {icon}
                     </div>
                     <span className="text-xs font-black uppercase tracking-widest opacity-60">
@@ -125,24 +129,34 @@ function UserCard({ href, title, description, icon, tag, color, isExternal }: {
                     </span>
                 </div>
 
-                <div className="space-y-3 mb-10">
-                    <h3 className="text-3xl font-black tracking-tight text-slate-900 group-hover:text-current transition-colors">
+                <div className="space-y-2 mb-5 sm:mb-6">
+                    <h3 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 group-hover:text-current transition-colors">
                         {title}
                     </h3>
-                    <p className="text-slate-500 font-medium leading-relaxed text-base">
+                    <p className="text-slate-500 font-medium leading-relaxed text-sm">
                         {description}
                     </p>
+                    {urlLabel && (
+                        <span className="inline-block text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-lg">
+                            {urlLabel}
+                        </span>
+                    )}
+                    {caution && (
+                        <p className="text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-2.5 py-1.5 rounded-xl">
+                            {caution}
+                        </p>
+                    )}
                 </div>
 
-                <div className="mt-auto flex items-center gap-3 font-bold text-sm uppercase tracking-wider group-hover:gap-4 transition-all pt-8 border-t border-slate-100">
+                <div className="mt-auto flex items-center gap-3 font-bold text-xs sm:text-sm uppercase tracking-wider group-hover:gap-4 transition-all pt-4 sm:pt-5 border-t border-slate-100">
                     <span>{isExternal ? 'Open LMS' : 'Open Hub'}</span>
-                    <HiOutlineArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                    <HiOutlineArrowRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-x-1" />
                 </div>
             </div>
         </>
     );
 
-    const cardClassName = `group ${colorStyles[color]} border rounded-[2.5rem] p-10 transition-all duration-500 hover:shadow-air-lg hover:-translate-y-1 block relative overflow-hidden bg-white`;
+    const cardClassName = `group ${colorStyles[color]} border rounded-3xl p-6 sm:p-7 transition-all duration-500 hover:shadow-air-lg hover:-translate-y-1 block relative overflow-hidden bg-white`;
 
     if (isExternal) {
         return (
