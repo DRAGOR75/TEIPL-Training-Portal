@@ -1018,10 +1018,11 @@ model PostTrainingAssessment {
   attendedSessions Json     @map("attended_sessions") // Array of { sessionId, programName, startDate, endDate, trainerName }
 
   // Workflow: SentToEmployee -> AwaitingManager -> NeedsManager -> Completed
-  status              String    @default("SentToEmployee")
-  sentAt              DateTime  @default(now()) @map("sent_at")
-  employeeSubmittedAt DateTime? @map("employee_submitted_at")
-  managerSubmittedAt  DateTime? @map("manager_submitted_at")
+  status                String    @default("SentToEmployee")
+  sentAt                DateTime  @default(now()) @map("sent_at")
+  employeeSubmittedAt   DateTime? @map("employee_submitted_at")
+  managerSubmittedAt    DateTime? @map("manager_submitted_at")
+  stopEmployeeReminders Boolean   @default(false) @map("stop_employee_reminders")
 
   // Step 1: Employee Self-Assessment
   preTrainingRating  Int?    @map("pre_training_rating")

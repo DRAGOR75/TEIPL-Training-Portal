@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import Papa from 'papaparse';
-import { HiCloudArrowUp, HiOutlinePlay, HiCheckCircle, HiExclamationCircle, HiOutlineTrash, HiOutlineDocumentArrowDown, HiTrash } from 'react-icons/hi2';
-import { processProgramBatch, ProgramRecord, clearProgramCatalog } from '@/app/actions/upload-programs';
+import { HiCloudArrowUp, HiOutlinePlay, HiCheckCircle, HiExclamationCircle, HiOutlineTrash, HiOutlineDocumentArrowDown } from 'react-icons/hi2';
+import { processProgramBatch, ProgramRecord } from '@/app/actions/upload-programs';
 
 export default function UploadProgramsPage() {
     const [records, setRecords] = useState<ProgramRecord[]>([]);
@@ -11,7 +11,6 @@ export default function UploadProgramsPage() {
     const [progress, setProgress] = useState({ current: 0, total: 0 });
     const [status, setStatus] = useState<'idle' | 'parsing' | 'uploading' | 'completed' | 'error'>('idle');
     const [errorMessage, setErrorMessage] = useState('');
-    const [isClearingDb, setIsClearingDb] = useState(false);
 
     const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -122,28 +121,6 @@ export default function UploadProgramsPage() {
         }
     };
 
-    const handleClearDatabase = async () => {
-        if (!confirm('CRITICAL WARNING: This will permanently delete ALL Programs from the master catalog. Are you sure you want to start with a clean slate?')) {
-            return;
-        }
-
-        setIsClearingDb(true);
-        try {
-            const result = await clearProgramCatalog();
-            if (result.success) {
-                alert(`Successfully wiped the program catalog! Deleted ${result.count || 0} programs.`);
-                setRecords([]);
-                setStatus('idle');
-            } else {
-                alert(`Error clearing programs: ${result.error}`);
-            }
-        } catch (err: any) {
-            alert(`Error: ${err.message}`);
-        } finally {
-            setIsClearingDb(false);
-        }
-    };
-
     const downloadSample = () => {
         const csvContent = "data:text/csv;charset=utf-8,Program Group,Subject Code,Training Name,Status,For Section / Whom,Section As Code Name / Section\nHEMM Programs,ACE01,AC Electrical - Advance (L2),Active,AC Electricals HT/LT,SEC-001\nHEMM Programs,ACE02,AC Electrical - Failure Modes & Analysis (L3),Active,AC Electricals HT/LT,SEC-002";
         const encodedUri = encodeURI(csvContent);
@@ -165,13 +142,6 @@ export default function UploadProgramsPage() {
                         <p className="text-slate-500 mt-2 font-medium">Upload a CSV to batch import or update training programs and sections.</p>
                     </div>
                     <div className="flex gap-3">
-                        <button
-                            onClick={handleClearDatabase}
-                            disabled={isClearingDb || isProcessing}
-                            className="flex items-center gap-2 text-rose-600 hover:text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 px-4 py-2 rounded-lg transition-colors text-sm font-semibold disabled:opacity-50"
-                        >
-                            <HiTrash className="w-5 h-5" /> {isClearingDb ? 'Clearing...' : 'Wipe Catalog'}
-                        </button>
                         <button
                             onClick={downloadSample}
                             className="flex items-center gap-2 text-blue-600 hover:text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 px-4 py-2 rounded-lg transition-colors text-sm font-semibold"

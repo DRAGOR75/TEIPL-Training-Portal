@@ -35,7 +35,7 @@ const mapCategory = (group: string) => {
 export async function processProgramBatch(records: ProgramRecord[]) {
     try {
         for (const record of records) {
-            if (!record.subjectCode || !record.trainingName) continue;
+            if (!record.subjectCode) continue;
 
             const category = mapCategory(record.programGroup);
 
@@ -86,7 +86,7 @@ export async function processProgramBatch(records: ProgramRecord[]) {
                 if (record.programGroup) updateData.category = programData.category;
                 if (record.sectionCodeName) updateData.sectionCodeName = programData.sectionCodeName;
                 if (record.status) updateData.status = programData.status;
-                if (record.days !== undefined) updateData.days = programData.days;
+                if (record.days !== undefined && record.days !== null && !Number.isNaN(record.days)) updateData.days = programData.days;
                 if (record.targetGrades && record.targetGrades.length > 0) updateData.targetGrades = programData.targetGrades;
                 if (record.targetDate) updateData.targetDate = programData.targetDate;
                 if (record.contentResp) updateData.contentResp = programData.contentResp;
@@ -134,10 +134,10 @@ export async function clearProgramCatalog() {
     try {
         // Delete all programs. This will cascade and delete any nominations linked to them.
         const result = await db.program.deleteMany({});
-        
+
         revalidateTag('programs', 'max');
         revalidateTag('admin-programs', 'max');
-        
+
         return { success: true, count: result.count };
     } catch (error: any) {
         console.error('Failed to clear programs:', error);

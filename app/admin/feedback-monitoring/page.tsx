@@ -31,7 +31,7 @@ export default async function FeedbackMonitoringPage() {
             <div className="container mx-auto px-6 py-8 max-w-7xl">
                 {!res.success || !res.data ? (
                     <div className="bg-red-50 border border-red-200 text-red-700 p-6 rounded-2xl text-sm font-medium">
-                        {res.error || 'Unable to load Feedback Monitoring data.'}
+                        {res.error || 'Unable to load 30(+) Days Feedback data.'}
                     </div>
                 ) : (
                     <FeedbackMonitoringClient initialData={res.data} />

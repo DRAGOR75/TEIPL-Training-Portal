@@ -177,7 +177,7 @@ const ADMIN_TABS: NavTab[] = [
     { id: 'registration-requests', label: 'Registration Requests', href: '/admin/registration-requests', icon: HiOutlineUserPlus },
     { id: 'sessions', label: 'Training Sessions', href: '/admin/sessions', icon: HiOutlineUsers },
     { id: 'feedback', label: 'Training Feedback', href: '/admin/dashboard', icon: HiOutlineChatBubbleBottomCenterText },
-    { id: 'feedback-monitoring', label: 'Feedback Monitoring', href: '/admin/feedback-monitoring', icon: HiOutlineClipboardDocumentList },
+    { id: 'feedback-monitoring', label: '30(+) Days Feedback', href: '/admin/feedback-monitoring', icon: HiOutlineClipboardDocumentList },
     { id: 'cohorts', label: 'Cohort Control Panel', href: '/admin/cohorts', icon: HiOutlineAcademicCap },
     { id: 'reports', label: 'Training Reports / TNI Analytics', href: '/admin/reports', icon: HiOutlineChartBar, exactMatch: true },
     { id: 'workforce-status', label: 'Workforce Training & Deficit Analytics', href: '/admin/reports/workforce-training-status', icon: HiOutlineBuildingOffice2 },

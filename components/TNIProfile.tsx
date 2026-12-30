@@ -115,7 +115,7 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
         status: employee.status || 'Active',
         departmentGroup: employee.departmentGroup || '',
         region: employee.region || '',
-        organization: ['LMEL', 'TSMPL', 'MTLL', 'TEIPL', 'LICL', 'TLSPL', ''].includes(employee.organization || '') ? (employee.organization || '') : 'OTHER_CUSTOM',
+        organization: employee.organization && employee.organization !== 'OTHER_CUSTOM' ? employee.organization : '',
         highestQualification: employee.highestQualification || '',
         department: employee.department || '',
         aadharNumber: employee.aadharNumber || '',
@@ -153,9 +153,12 @@ export default function TNIProfile({ employee, sections, employeeView = false }:
 
     async function handleSave() {
         setLoading(true);
-        const finalOrganization = orgMode === 'custom' ? customOrganization : formData.organization;
-        const finalDesignation = designationMode === 'custom' ? customDesignation : formData.designation;
-        const finalSection = sectionMode === 'custom' ? customSection : formData.sectionName;
+        const rawOrg = orgMode === 'custom' ? customOrganization : formData.organization;
+        const rawDesig = designationMode === 'custom' ? customDesignation : formData.designation;
+        const rawSec = sectionMode === 'custom' ? customSection : formData.sectionName;
+        const finalOrganization = rawOrg === 'OTHER_CUSTOM' ? '' : (rawOrg || '').trim();
+        const finalDesignation = rawDesig === 'OTHER_CUSTOM' ? '' : (rawDesig || '').trim();
+        const finalSection = rawSec === 'OTHER_CUSTOM' ? '' : (rawSec || '').trim();
         if (!formData.name || !formData.email || !finalSection || !formData.managerId || !formData.managerName || !formData.managerEmail || !finalOrganization || !formData.onRollContract || !formData.department || !formData.gender || !formData.mobile || !finalDesignation || !formData.employeeGrouupMNmw || !formData.grade || !formData.region) {
             alert('Please fill all required fields');
             setLoading(false);

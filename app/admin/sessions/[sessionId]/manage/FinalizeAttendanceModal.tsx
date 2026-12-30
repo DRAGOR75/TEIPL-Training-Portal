@@ -4,9 +4,12 @@ import { useState, useEffect } from 'react';
 import { patchEmployeeProfile, getDesignations, getSections, getLocations } from '@/app/actions/master-data';
 import { HiOutlineCheckCircle, HiOutlineExclamationCircle, HiXMark } from 'react-icons/hi2';
 import {
+    GENDER_OPTIONS,
     GRADE_OPTIONS,
     EMPLOYEE_GROUP_OPTIONS,
+    ON_ROLL_CONTRACT_OPTIONS,
     DEPARTMENT_GROUP_OPTIONS,
+    ORGANIZATION_OPTIONS,
 } from '@/lib/employee-options';
 
 interface FinalizeAttendanceModalProps {
@@ -95,23 +98,28 @@ export default function FinalizeAttendanceModal({
                 doj: employee.doj ? new Date(employee.doj).toISOString().split('T')[0] : '',
                 dob: employee.dob ? new Date(employee.dob).toISOString().split('T')[0] : '',
             });
-            const org = employee.organization || '';
-            const isStandardOrg = ['LMEL', 'TSMPL', 'MTLL', 'TEIPL', 'LICL', 'TLSPL'].includes(org);
-            setCustomOrganization(isStandardOrg ? '' : org);
-
+            setOrgMode('select');
+            setDesignationMode('select');
+            setSectionMode('select');
+            setCustomOrganization('');
             setCustomDesignation('');
             setCustomSection('');
-
-            setFormData((prev: any) => ({
-                ...prev,
-                organization: isStandardOrg ? org : 'OTHER_CUSTOM',
-                designation: employee.designation || '',
-                sectionName: employee.sectionName || ''
-            }));
         }
     }, [employee]);
 
     if (!isOpen || !employee) return null;
+
+    const getResolvedCustomFields = () => {
+        const rawOrg = orgMode === 'custom' ? customOrganization : formData.organization;
+        const rawDesig = designationMode === 'custom' ? customDesignation : formData.designation;
+        const rawSec = sectionMode === 'custom' ? customSection : formData.sectionName;
+
+        return {
+            finalOrganization: rawOrg === 'OTHER_CUSTOM' ? '' : (rawOrg || '').trim(),
+            finalDesignation: rawDesig === 'OTHER_CUSTOM' ? '' : (rawDesig || '').trim(),
+            finalSection: rawSec === 'OTHER_CUSTOM' ? '' : (rawSec || '').trim(),
+        };
+    };
 
     const validate = () => {
         const newErrors: Record<string, boolean> = {};
@@ -121,9 +129,7 @@ export default function FinalizeAttendanceModal({
         ];
 
         let isValid = true;
-        const finalOrganization = orgMode === 'custom' ? customOrganization : formData.organization;
-        const finalDesignation = designationMode === 'custom' ? customDesignation : formData.designation;
-        const finalSection = sectionMode === 'custom' ? customSection : formData.sectionName;
+        const { finalOrganization, finalDesignation, finalSection } = getResolvedCustomFields();
 
         requiredFields.forEach(field => {
             if (field === 'organization') {
@@ -159,15 +165,17 @@ export default function FinalizeAttendanceModal({
         try {
             // Only patch if we are completing, or if we want to save data anyway
             // Let's always save the updated data if they changed it
-            const finalOrganization = orgMode === 'custom' ? customOrganization : formData.organization;
-            const finalDesignation = designationMode === 'custom' ? customDesignation : formData.designation;
-            const finalSection = sectionMode === 'custom' ? customSection : formData.sectionName;
-            await patchEmployeeProfile(employee.id, {
+            const { finalOrganization, finalDesignation, finalSection } = getResolvedCustomFields();
+            const res = await patchEmployeeProfile(employee.id, {
                 ...formData,
                 organization: finalOrganization,
                 designation: finalDesignation,
                 sectionName: finalSection
             });
+            if (res && 'error' in res && res.error) {
+                alert(res.error);
+                return;
+            }
 
             // Call the actual finalization function
             await onFinalize();
@@ -276,9 +284,9 @@ export default function FinalizeAttendanceModal({
                                 className={`w-full text-sm p-2.5 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none ${errors.gender ? 'border-red-400 bg-red-50' : 'border-slate-200'}`}
                             >
                                 <option value="">Select Gender...</option>
-                                <option value="MALE">Male</option>
-                                <option value="FEMALE">Female</option>
-                                <option value="OTHER">Other</option>
+                                {GENDER_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                ))}
                             </select>
                         </div>
 
@@ -302,13 +310,10 @@ export default function FinalizeAttendanceModal({
                                     className={`w-full text-sm p-2.5 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none ${errors.organization ? 'border-red-400 bg-red-50' : 'border-slate-200'}`}
                                 >
                                     <option value="">Select Organization</option>
-                                    <option value="LMEL">LMEL</option>
-                                    <option value="TSMPL">TSMPL</option>
-                                    <option value="MTLL">MTLL</option>
-                                    <option value="TEIPL">TEIPL</option>
-                                    <option value="LICL">LICL</option>
-                                    <option value="TLSPL">TLSPL</option>
-                                    {formData.organization && !['LMEL', 'TSMPL', 'MTLL', 'TEIPL', 'LICL', 'TLSPL'].includes(formData.organization) && (
+                                    {ORGANIZATION_OPTIONS.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                    ))}
+                                    {formData.organization && formData.organization !== 'OTHER_CUSTOM' && !ORGANIZATION_OPTIONS.some((o) => o.value === formData.organization) && (
                                         <option value={formData.organization}>{formData.organization}</option>
                                     )}
                                     <option value="OTHER_CUSTOM">Other (Type Custom)</option>
@@ -437,8 +442,9 @@ export default function FinalizeAttendanceModal({
                                 className={`w-full text-sm p-2.5 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none ${errors.onRollContract ? 'border-red-400 bg-red-50' : 'border-slate-200'}`}
                             >
                                 <option value="">Select On Roll / Contract...</option>
-                                <option value="On-Roll">On-Roll</option>
-                                <option value="Contract">Contract</option>
+                                {ON_ROLL_CONTRACT_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                ))}
                             </select>
                         </div>
 

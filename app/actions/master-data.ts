@@ -206,10 +206,10 @@ export async function createEmployee(formData: FormData) {
         })();
 
         const sectionName = sanitizeInput(formData.get('sectionName') as string);
-        if (!sectionName) throw new Error("Section is required");
+        if (!sectionName || sectionName === 'OTHER_CUSTOM') throw new Error("Section is required");
 
         const designation = sanitizeInput(formData.get('designation') as string);
-        if (!designation) throw new Error("Designation is required");
+        if (!designation || designation === 'OTHER_CUSTOM') throw new Error("Designation is required");
 
         const location = sanitizeInput(formData.get('location') as string);
         if (!location) throw new Error("Region is required");
@@ -219,6 +219,9 @@ export async function createEmployee(formData: FormData) {
 
         const onRollContract = normalizeOnRollContract(sanitizeInput(formData.get('onRollContract') as string));
         if (!onRollContract) throw new Error("On Roll / Contract is required");
+
+        const rawOrg = sanitizeInput(formData.get('organization') as string);
+        const organization = rawOrg && rawOrg !== 'OTHER_CUSTOM' ? rawOrg : null;
 
         await db.employee.create({
             data: {
@@ -244,7 +247,7 @@ export async function createEmployee(formData: FormData) {
                 projectLocation: sanitizeInput(formData.get('projectLocation') as string) || null,
                 managerId: sanitizeInput(formData.get('managerId') as string) || null,
                 region: sanitizeInput(formData.get('region') as string) || null,
-                organization: sanitizeInput(formData.get('organization') as string) || null,
+                organization: organization,
                 highestQualification: sanitizeInput(formData.get('highestQualification') as string) || null,
                 department: sanitizeInput(formData.get('department') as string) || null,
                 departmentGroup: departmentGroup,
@@ -291,10 +294,10 @@ export async function updateEmployee(id: string, formData: FormData) {
         })();
 
         const sectionName = sanitizeInput(formData.get('sectionName') as string);
-        if (!sectionName) throw new Error("Section is required");
+        if (!sectionName || sectionName === 'OTHER_CUSTOM') throw new Error("Section is required");
 
         const designation = sanitizeInput(formData.get('designation') as string);
-        if (!designation) throw new Error("Designation is required");
+        if (!designation || designation === 'OTHER_CUSTOM') throw new Error("Designation is required");
 
         const location = sanitizeInput(formData.get('location') as string);
         if (!location) throw new Error("Region is required");
@@ -304,6 +307,9 @@ export async function updateEmployee(id: string, formData: FormData) {
 
         const onRollContract = normalizeOnRollContract(sanitizeInput(formData.get('onRollContract') as string));
         if (!onRollContract) throw new Error("On Roll / Contract is required");
+
+        const rawOrg = sanitizeInput(formData.get('organization') as string);
+        const organization = rawOrg && rawOrg !== 'OTHER_CUSTOM' ? rawOrg : null;
 
         await db.employee.update({
             where: { id },
@@ -330,7 +336,7 @@ export async function updateEmployee(id: string, formData: FormData) {
                 projectLocation: sanitizeInput(formData.get('projectLocation') as string) || null,
                 managerId: sanitizeInput(formData.get('managerId') as string) || null,
                 region: sanitizeInput(formData.get('region') as string) || null,
-                organization: sanitizeInput(formData.get('organization') as string) || null,
+                organization: organization,
                 highestQualification: sanitizeInput(formData.get('highestQualification') as string) || null,
                 department: sanitizeInput(formData.get('department') as string) || null,
                 departmentGroup: departmentGroup,
@@ -481,7 +487,7 @@ export async function mergeEmployees(primaryId: string, duplicateId: string) {
             // 1. Direct Updates (No complex unique constraints)
             await tx.systemTrainingHistory.updateMany({
                 where: { empId: duplicateId },
-                data: { 
+                data: {
                     empId: primaryId,
                     employeeName: primary.name
                 }
@@ -489,7 +495,7 @@ export async function mergeEmployees(primaryId: string, duplicateId: string) {
 
             await tx.trainingHistory.updateMany({
                 where: { empId: duplicateId },
-                data: { 
+                data: {
                     empId: primaryId,
                     employeeName: primary.name
                 }
@@ -521,7 +527,7 @@ export async function mergeEmployees(primaryId: string, duplicateId: string) {
                 } else {
                     await tx.enrollment.update({
                         where: { id: enr.id },
-                        data: { 
+                        data: {
                             empId: primaryId,
                             employeeName: primary.name,
                             employeeEmail: primary.email
@@ -658,6 +664,11 @@ export async function patchEmployeeProfile(id: string, data: Partial<{
     if (!await auth()) return { error: 'Unauthorized' };
     try {
         const updateData: any = { ...data };
+        for (const field of ['organization', 'sectionName', 'designation'] as const) {
+            if (updateData[field] === 'OTHER_CUSTOM') {
+                return { error: `Please enter a valid ${field} instead of OTHER_CUSTOM.` };
+            }
+        }
         if (data.employeeGrouupMNmw !== undefined) {
             updateData.employeeGrouupMNmw = normalizeEmployeeGroup(data.employeeGrouupMNmw) ?? null;
         }

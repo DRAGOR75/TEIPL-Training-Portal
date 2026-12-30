@@ -23,10 +23,12 @@ import {
     getFeedbackMonitoringData,
     resendAssessmentStepEmail,
     sendPeriodAssessments,
+    toggleEmployeeAutoReminders,
 } from '@/app/actions/feedback-monitoring';
 
-function formatYM(date: Date) {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+function formatYMD(value: Date | string) {
+    const d = typeof value === 'string' ? new Date(value) : value;
+    return d.toISOString().slice(0, 10);
 }
 
 export default function FeedbackMonitoringClient({
@@ -34,19 +36,16 @@ export default function FeedbackMonitoringClient({
 }: {
     initialData: FeedbackMonitoringData;
 }) {
-    const now = new Date();
-    const defaultEnd = formatYM(now);
-    const defaultStart = formatYM(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-
     const [data, setData] = useState<FeedbackMonitoringData>(initialData);
-    const [startMonth, setStartMonth] = useState(defaultStart);
-    const [endMonth, setEndMonth] = useState(defaultEnd);
+    const [startDate, setStartDate] = useState(() => formatYMD(initialData.periodStart));
+    const [endDate, setEndDate] = useState(() => formatYMD(initialData.periodEnd));
     const [isFetching, setIsFetching] = useState(false);
 
     // Filters
     const [search, setSearch] = useState('');
     const [sectionFilter, setSectionFilter] = useState('ALL');
     const [locationFilter, setLocationFilter] = useState('ALL');
+    const [trainingLocationFilter, setTrainingLocationFilter] = useState('ALL');
     const [sessionFilter, setSessionFilter] = useState('ALL');
     const [feedbackFilter, setFeedbackFilter] = useState<'ALL' | 'GIVEN' | 'NOT_GIVEN'>('ALL');
     const [assessmentFilter, setAssessmentFilter] = useState<string>('ALL');
@@ -63,13 +62,13 @@ export default function FeedbackMonitoringClient({
     const [sendToManagerNow, setSendToManagerNow] = useState(true);
     const [isSavingMgr, setIsSavingMgr] = useState(false);
 
-    async function loadPeriod(sMonth: string, eMonth: string, sessId: string = 'ALL') {
+    async function loadPeriod(sDate: string, eDate: string, sessId: string = 'ALL') {
         setIsFetching(true);
         setSelectedIds(new Set());
         setSessionFilter(sessId);
         const res = await getFeedbackMonitoringData({
-            startMonth: sMonth,
-            endMonth: eMonth,
+            startDate: sDate,
+            endDate: eDate,
             sessionId: sessId !== 'ALL' ? sessId : undefined,
         });
         setIsFetching(false);
@@ -78,16 +77,6 @@ export default function FeedbackMonitoringClient({
         } else {
             toast.error(res.error || 'Failed to load period data.');
         }
-    }
-
-    function applyPreset(monthsBack: number) {
-        const end = new Date();
-        const start = new Date(end.getFullYear(), end.getMonth() - (monthsBack - 1), 1);
-        const sYM = formatYM(start);
-        const eYM = formatYM(end);
-        setStartMonth(sYM);
-        setEndMonth(eYM);
-        loadPeriod(sYM, eYM);
     }
 
     const filteredEmployees = useMemo(() => {
@@ -102,6 +91,12 @@ export default function FeedbackMonitoringClient({
             }
             if (sectionFilter !== 'ALL' && emp.section !== sectionFilter) return false;
             if (locationFilter !== 'ALL' && emp.location !== locationFilter) return false;
+            if (
+                trainingLocationFilter !== 'ALL' &&
+                !emp.attendedSessions.some((s) => s.location?.trim() === trainingLocationFilter)
+            ) {
+                return false;
+            }
             if (sessionFilter !== 'ALL' && !emp.attendedSessions.some((s) => s.sessionId === sessionFilter)) {
                 return false;
             }
@@ -117,7 +112,7 @@ export default function FeedbackMonitoringClient({
 
             return true;
         });
-    }, [data.employees, search, sectionFilter, locationFilter, sessionFilter, feedbackFilter, assessmentFilter]);
+    }, [data.employees, search, sectionFilter, locationFilter, trainingLocationFilter, sessionFilter, feedbackFilter, assessmentFilter]);
 
     function toggleSelectAll() {
         if (selectedIds.size === filteredEmployees.length && filteredEmployees.length > 0) {
@@ -166,7 +161,7 @@ export default function FeedbackMonitoringClient({
         toast.success(parts.join(' • '));
 
         setSelectedIds(new Set());
-        await loadPeriod(startMonth, endMonth, sessionFilter);
+        await loadPeriod(startDate, endDate, sessionFilter);
     }
 
     async function handleCopyLink(assessmentId: string, target: 'employee' | 'manager') {
@@ -185,6 +180,16 @@ export default function FeedbackMonitoringClient({
             toast.success(`Resent ${target} assessment email!`);
         } else {
             toast.error(res.error || 'Failed to resend email.');
+        }
+    }
+
+    async function handleToggleAutoReminders(assessmentId: string, stop: boolean) {
+        const res = await toggleEmployeeAutoReminders(assessmentId, stop);
+        if (res.success) {
+            toast.success(stop ? 'Auto-reminders stopped for this employee.' : 'Auto-reminders resumed for this employee.');
+            await loadPeriod(startDate, endDate, sessionFilter);
+        } else {
+            toast.error(res.error || 'Failed to update auto-reminder setting.');
         }
     }
 
@@ -221,7 +226,7 @@ export default function FeedbackMonitoringClient({
 
         toast.success('Manager assigned successfully!');
         setManagerModalRow(null);
-        await loadPeriod(startMonth, endMonth, sessionFilter);
+        await loadPeriod(startDate, endDate, sessionFilter);
     }
 
     function exportCSV() {
@@ -282,56 +287,33 @@ export default function FeedbackMonitoringClient({
     return (
         <div className="space-y-6">
             {/* Period Controls */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5 mr-2">
-                        <HiOutlineCalendarDays size={16} /> Period:
-                    </span>
-                    <button
-                        type="button"
-                        onClick={() => applyPreset(1)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
-                    >
-                        This Month
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => applyPreset(2)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-colors"
-                    >
-                        Last 2 Months
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => applyPreset(3)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
-                    >
-                        Last 3 Months
-                    </button>
-                </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-start gap-4">
+                <span className="text-sm font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+                    <HiOutlineCalendarDays size={18} /> Period:
+                </span>
 
-                <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-2 text-xs">
-                        <span className="font-bold text-slate-500">From</span>
+                <div className="flex flex-wrap items-center justify-start gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5 text-sm">
+                        <span className="font-bold text-slate-600">From</span>
                         <input
-                            type="month"
-                            value={startMonth}
-                            onChange={(e) => setStartMonth(e.target.value)}
-                            className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium bg-slate-50"
+                            type="date"
+                            value={startDate}
+                            onChange={(e) => setStartDate(e.target.value)}
+                            className="border border-slate-300 rounded-xl px-4 py-2 text-sm font-semibold bg-slate-50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         />
-                        <span className="font-bold text-slate-500">To</span>
+                        <span className="font-bold text-slate-600">To</span>
                         <input
-                            type="month"
-                            value={endMonth}
-                            onChange={(e) => setEndMonth(e.target.value)}
-                            className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium bg-slate-50"
+                            type="date"
+                            value={endDate}
+                            onChange={(e) => setEndDate(e.target.value)}
+                            className="border border-slate-300 rounded-xl px-4 py-2 text-sm font-semibold bg-slate-50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         />
                     </div>
                     <button
                         type="button"
                         disabled={isFetching}
-                        onClick={() => loadPeriod(startMonth, endMonth)}
-                        className="px-4 py-1.5 rounded-lg text-xs font-bold bg-slate-900 hover:bg-black text-white disabled:opacity-60 transition-colors"
+                        onClick={() => loadPeriod(startDate, endDate)}
+                        className="px-5 py-2 rounded-xl text-sm font-bold bg-slate-900 hover:bg-black text-white disabled:opacity-60 transition-colors"
                     >
                         {isFetching ? 'Loading...' : 'Apply'}
                     </button>
@@ -366,32 +348,6 @@ export default function FeedbackMonitoringClient({
                 </div>
             </div>
 
-            {/* Month-by-Month Breakdown */}
-            {data.monthlyBreakdown.length > 0 && (
-                <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-                    <h2 className="text-xs font-black uppercase tracking-widest text-slate-500 mb-3">
-                        Month-Wise Attendance &amp; Feedback Summary ({data.periodLabel})
-                    </h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        {data.monthlyBreakdown.map((m) => (
-                            <div key={m.monthKey} className="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-                                <div className="font-bold text-slate-900 text-sm">{m.monthLabel}</div>
-                                <div className="text-xs text-slate-600 mt-1 space-y-0.5">
-                                    <div>Sessions: <span className="font-bold">{m.sessionsCount}</span></div>
-                                    <div>Attended: <span className="font-bold">{m.attendedCount}</span></div>
-                                    <div>
-                                        Feedback Taken:{' '}
-                                        <span className="font-bold text-emerald-700">
-                                            {m.feedbackGivenCount}/{m.attendedCount}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
-
             {/* Filters & Bulk Action Bar */}
             <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
                 <div className="flex flex-wrap items-center gap-3">
@@ -422,15 +378,26 @@ export default function FeedbackMonitoringClient({
                         onChange={(e) => setLocationFilter(e.target.value)}
                         className="text-xs border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 font-medium"
                     >
-                        <option value="ALL">All Locations</option>
+                        <option value="ALL">All Employee Locations</option>
                         {data.filterOptions.locations.map((l) => (
                             <option key={l} value={l}>{l}</option>
                         ))}
                     </select>
 
                     <select
+                        value={trainingLocationFilter}
+                        onChange={(e) => setTrainingLocationFilter(e.target.value)}
+                        className="text-xs border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 font-medium"
+                    >
+                        <option value="ALL">All Training Locations</option>
+                        {data.filterOptions.trainingLocations.map((tl) => (
+                            <option key={tl} value={tl}>{tl}</option>
+                        ))}
+                    </select>
+
+                    <select
                         value={sessionFilter}
-                        onChange={(e) => loadPeriod(startMonth, endMonth, e.target.value)}
+                        onChange={(e) => loadPeriod(startDate, endDate, e.target.value)}
                         disabled={isFetching}
                         className="text-xs border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 font-medium max-w-[260px]"
                     >
@@ -522,42 +489,42 @@ export default function FeedbackMonitoringClient({
                     <table className="w-full text-left text-xs">
                         <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider font-bold">
                             <tr>
-                                <th className="p-4 w-10">
-                                    <input
-                                        type="checkbox"
-                                        checked={
-                                            filteredEmployees.length > 0 &&
-                                            selectedIds.size === filteredEmployees.length
-                                        }
-                                        onChange={toggleSelectAll}
-                                        className="rounded border-slate-300"
-                                    />
-                                </th>
+                                <th className="p-4 w-12">S.No.</th>
                                 <th className="p-4">Employee</th>
                                 <th className="p-4">Attended Classes ({data.periodLabel})</th>
                                 <th className="p-4">Session Feedback</th>
                                 <th className="p-4">Reporting Manager</th>
                                 <th className="p-4">Assessment Status</th>
                                 <th className="p-4 text-right">Actions</th>
+                                <th className="p-4 text-right whitespace-nowrap">
+                                    <label className="inline-flex items-center justify-end gap-1.5 cursor-pointer select-none">
+                                        <span className="text-[10px] font-bold tracking-normal">Select All</span>
+                                        <input
+                                            type="checkbox"
+                                            title="Select All"
+                                            checked={
+                                                filteredEmployees.length > 0 &&
+                                                selectedIds.size === filteredEmployees.length
+                                            }
+                                            onChange={toggleSelectAll}
+                                            className="rounded border-slate-300"
+                                        />
+                                    </label>
+                                </th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {filteredEmployees.length === 0 ? (
                                 <tr>
-                                    <td colSpan={7} className="p-10 text-center text-slate-400">
+                                    <td colSpan={8} className="p-10 text-center text-slate-400">
                                         No attended employees found for this period and filter criteria.
                                     </td>
                                 </tr>
                             ) : (
-                                filteredEmployees.map((row) => (
+                                filteredEmployees.map((row, index) => (
                                     <tr key={row.empId} className="hover:bg-slate-50/70 transition-colors align-top">
-                                        <td className="p-4">
-                                            <input
-                                                type="checkbox"
-                                                checked={selectedIds.has(row.empId)}
-                                                onChange={() => toggleOne(row.empId)}
-                                                className="rounded border-slate-300 mt-1"
-                                            />
+                                        <td className="p-4 font-semibold text-slate-500">
+                                            {index + 1}
                                         </td>
                                         <td className="p-4">
                                             <div className="font-bold text-slate-900">{row.name}</div>
@@ -721,6 +688,26 @@ export default function FeedbackMonitoringClient({
                                                             </button>
                                                         </div>
 
+                                                        {canRemindEmployee && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    handleToggleAutoReminders(
+                                                                        row.assessment!.id,
+                                                                        !row.assessment!.stopEmployeeReminders
+                                                                    )
+                                                                }
+                                                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${row.assessment!.stopEmployeeReminders
+                                                                    ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                                                                    : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200'
+                                                                    }`}
+                                                            >
+                                                                {row.assessment!.stopEmployeeReminders
+                                                                    ? 'Auto-Reminders Stopped • Resume'
+                                                                    : 'Stop Auto-Reminders'}
+                                                            </button>
+                                                        )}
+
                                                         {/* 3. Send Feedback to Manager */}
                                                         <div className="flex items-center gap-1">
                                                             {canSendManager && (
@@ -767,6 +754,15 @@ export default function FeedbackMonitoringClient({
                                                     </div>
                                                 );
                                             })()}
+                                        </td>
+                                        <td className="p-4 text-right">
+                                            <input
+                                                type="checkbox"
+                                                title={`Select ${row.name}`}
+                                                checked={selectedIds.has(row.empId)}
+                                                onChange={() => toggleOne(row.empId)}
+                                                className="rounded border-slate-300 mt-1"
+                                            />
                                         </td>
                                     </tr>
                                 ))

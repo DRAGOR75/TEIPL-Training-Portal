@@ -16,6 +16,7 @@ export interface AttendedSessionItem {
     startDate: string;
     endDate: string;
     trainerName: string | null;
+    location?: string | null;
     feedbackGiven: boolean;
 }
 
@@ -39,6 +40,7 @@ export interface MonitoringEmployeeRow {
         sentAt: string;
         employeeSubmittedAt: string | null;
         managerSubmittedAt: string | null;
+        stopEmployeeReminders: boolean;
         managerEmail: string | null;
         managerName: string | null;
         averageRating: number | null;
@@ -80,6 +82,7 @@ export interface FeedbackMonitoringData {
     filterOptions: {
         sections: string[];
         locations: string[];
+        trainingLocations: string[];
         sessions: SessionFilterOption[];
     };
 }
@@ -114,9 +117,25 @@ function getMonthBounds(startYM: string, endYM: string) {
     return { start, end, label };
 }
 
+function getDateBounds(startDateStr: string, endDateStr: string) {
+    const [sy, sm, sd] = startDateStr.split('-').map(Number);
+    const [ey, em, ed] = endDateStr.split('-').map(Number);
+
+    const start = new Date(Date.UTC(sy, sm - 1, sd, 0, 0, 0, 0));
+    const end = new Date(Date.UTC(ey, em - 1, ed, 23, 59, 59, 999));
+
+    const fmt = (d: Date) =>
+        d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+    const label = startDateStr === endDateStr ? fmt(start) : `${fmt(start)} – ${fmt(end)}`;
+    return { start, end, label };
+}
+
 export async function getFeedbackMonitoringData(params?: {
     startMonth?: string;
     endMonth?: string;
+    startDate?: string;
+    endDate?: string;
     sessionId?: string;
 }): Promise<{ success: boolean; data?: FeedbackMonitoringData; error?: string }> {
     try {
@@ -129,7 +148,10 @@ export async function getFeedbackMonitoringData(params?: {
 
         const startYM = params?.startMonth || defaultStartYM;
         const endYM = params?.endMonth || defaultEndYM;
-        const { start, end, label: periodLabel } = getMonthBounds(startYM, endYM);
+        const { start, end, label: periodLabel } =
+            params?.startDate && params?.endDate
+                ? getDateBounds(params.startDate, params.endDate)
+                : getMonthBounds(startYM, endYM);
         const selectedSessionId = params?.sessionId && params.sessionId !== 'ALL' ? params.sessionId : undefined;
 
         const completedSessions = await db.trainingSession.findMany({
@@ -365,6 +387,7 @@ export async function getFeedbackMonitoringData(params?: {
                         startDate: s.startDate.toISOString(),
                         endDate: s.endDate.toISOString(),
                         trainerName: s.trainerName,
+                        location: s.location || null,
                         feedbackGiven,
                     });
                 }
@@ -397,6 +420,7 @@ export async function getFeedbackMonitoringData(params?: {
         const employees: MonitoringEmployeeRow[] = [];
         const sectionsSet = new Set<string>();
         const locationsSet = new Set<string>();
+        const trainingLocationsSet = new Set<string>();
 
         let totalSessionAttendances = 0;
         let sessionFeedbackGiven = 0;
@@ -439,6 +463,11 @@ export async function getFeedbackMonitoringData(params?: {
 
             if (acc.section && acc.section !== 'N/A') sectionsSet.add(acc.section);
             if (acc.location && acc.location !== 'N/A') locationsSet.add(acc.location);
+            for (const attSess of attendedSessions) {
+                if (attSess.location && attSess.location.trim()) {
+                    trainingLocationsSet.add(attSess.location.trim());
+                }
+            }
 
             const isDemoEmail = isDemoEmailAddress(acc.email, acc.empId);
 
@@ -463,6 +492,7 @@ export async function getFeedbackMonitoringData(params?: {
                         sentAt: existing.sentAt.toISOString(),
                         employeeSubmittedAt: existing.employeeSubmittedAt?.toISOString() || null,
                         managerSubmittedAt: existing.managerSubmittedAt?.toISOString() || null,
+                        stopEmployeeReminders: existing.stopEmployeeReminders,
                         managerEmail: existing.managerEmail,
                         managerName: existing.managerName,
                         averageRating: existing.averageRating,
@@ -505,6 +535,7 @@ export async function getFeedbackMonitoringData(params?: {
                 filterOptions: {
                     sections: Array.from(sectionsSet).sort(),
                     locations: Array.from(locationsSet).sort(),
+                    trainingLocations: Array.from(trainingLocationsSet).sort(),
                     sessions: completedSessions.map((s) => ({
                         id: s.id,
                         programName: s.altProgramName || s.programName,
@@ -738,6 +769,23 @@ export async function getAssessmentShareLink(assessmentId: string, target: 'empl
     const baseUrl = getBaseUrl();
     const token = generateSecureToken(assessmentId);
     return `${baseUrl}/assessment/${target}/${assessmentId}?token=${token}`;
+}
+
+export async function toggleEmployeeAutoReminders(assessmentId: string, stop: boolean) {
+    try {
+        await requireAdminSession();
+        await db.postTrainingAssessment.update({
+            where: { id: assessmentId },
+            data: { stopEmployeeReminders: stop },
+        });
+        revalidatePath('/admin/feedback-monitoring');
+        return { success: true };
+    } catch (error: unknown) {
+        return {
+            success: false,
+            error: error instanceof Error ? error.message : 'Failed to update reminder preference.',
+        };
+    }
 }
 
 export async function resendAssessmentStepEmail(assessmentId: string, target: 'employee' | 'manager') {
